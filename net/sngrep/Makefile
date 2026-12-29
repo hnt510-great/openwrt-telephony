@@ -31,6 +31,8 @@ PKG_CONFIG_DEPENDS:= \
 	CONFIG_SNGREP_WITH_PCRE \
 	CONFIG_SNGREP_WITH_ZLIB
 
+NATIVE_DEV_DEPENDS:=libncurses-dev libpcap-dev libopenssl-dev SNGREP_WITH_PCRE:libpcre2-dev SNGREP_WITH_ZLIB:zlib-dev
+
 include $(INCLUDE_DIR)/package.mk
 
 define Package/sngrep
@@ -82,7 +84,7 @@ define Package/sngrep/config
   endmenu
 endef
 
-CONFIGURE_ARGS += \
+NATIVE_CONFIGURE_ARGS += \
 	--$(if $(CONFIG_SNGREP_ENABLE_EEP),en,dis)able-eep \
 	--$(if $(CONFIG_IPV6),en,dis)able-ipv6 \
 	--enable-unicode \

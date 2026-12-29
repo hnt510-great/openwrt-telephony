@@ -29,6 +29,8 @@ PKG_LICENSE_FILES:=COPYING
 PKG_CPE_ID:=cpe:/a:signalwire:sofia-sip
 PKG_MAINTAINER:=
 
+NATIVE_DEV_DEPENDS:=libopenssl-dev zlib-dev
+
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/nls.mk
 
@@ -58,11 +60,26 @@ on a SIP stack developed at the Nokia Research Center. Sofia-SIP is
 licensed under the LGPL.
 endef
 
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--without-doxygen \
 	--without-glib
 
-define Build/InstallDev
+define Package/sofia-sip/install
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libsofia-sip-ua.so.$(ABI_VERSION)* \
+		$(1)/usr/lib
+endef
+
+$(eval $(call BuildPackage,sofia-sip))
+
+define Package/sofia-sip-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=sofia-sip development files
+  DEPENDS:=+sofia-sip +libopenssl-dev +zlib-dev
+endef
+
+define Package/sofia-sip-dev/install
 	$(INSTALL_DIR) $(1)/usr/include/sofia-sip-$(VERSION_EQUIVALENT)/sofia-{sip,resolv} \
 		$(1)/usr/share/sofia-sip
 	$(INSTALL_DATA) \
@@ -72,17 +89,11 @@ define Build/InstallDev
 		$(PKG_INSTALL_DIR)/usr/include/sofia-sip-$(VERSION_EQUIVALENT)/sofia-resolv/*.h \
 		$(1)/usr/include/sofia-sip-$(VERSION_EQUIVALENT)/sofia-resolv
 	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libsofia-sip-ua.{a,so*} $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libsofia-sip-ua.so $(1)/usr/lib
 	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/sofia-sip-ua.pc \
 		$(1)/usr/lib/pkgconfig
 	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/share/sofia-sip/{msg_parser,tag_dll}.awk \
 		$(1)/usr/share/sofia-sip
 endef
 
-define Package/sofia-sip/install
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libsofia-sip-ua.so.$(ABI_VERSION)* \
-		$(1)/usr/lib
-endef
-
-$(eval $(call BuildPackage,sofia-sip))
+$(eval $(call BuildPackage,sofia-sip-dev))

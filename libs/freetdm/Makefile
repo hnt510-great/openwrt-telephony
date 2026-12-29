@@ -30,8 +30,6 @@ PKG_LICENSE:= \
 
 PKG_LICENSE_FILES:=LICENSE
 
-PKG_BUILD_DEPENDS:=freeswitch
-
 FS_EXAMPLES_DIR:=/usr/share/freeswitch/examples
 FS_LIB_DIR:=/usr/lib
 FS_MOD_DIR:=$(FS_LIB_DIR)/freeswitch/mod
@@ -42,6 +40,8 @@ PKG_CONFIG_DEPENDS:= \
 	CONFIG_LIBC \
 	CONFIG_PACKAGE_libfreetdm-ftmod-libpri
 # 	CONFIG_PACKAGE_libfreetdm-ftmod-pritap
+
+NATIVE_DEV_DEPENDS:=freeswitch-dev dahdi-headers-dev PACKAGE_libfreetdm-ftmod-libpri:libpri-dev
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -123,13 +123,13 @@ endef
 $$(eval $$(call BuildPackage,libfreetdm-ftmod-$(subst _,-,$(1))))
 endef
 
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--srcdir=$(PKG_BUILD_DIR) \
 	--disable-dependency-tracking \
 	--disable-static \
 	--with-modinstdir=$(FS_MOD_DIR) \
 	$(call autoconf_bool,CONFIG_FREETDM_WITH_DEBUG,debug) \
-	$(if $(CONFIG_PACKAGE_libfreetdm-ftmod-libpri),--with-libpri="$(STAGING_DIR)/usr",--without-libpri)
+	$(if $(CONFIG_PACKAGE_libfreetdm-ftmod-libpri),--with-libpri="/usr",--without-libpri)
 # 	$(if $(CONFIG_PACKAGE_libfreetdm-ftmod-pritap),--with-pritap,--without-pritap)
 
 $(eval $(call BuildPackage,libfreetdm))

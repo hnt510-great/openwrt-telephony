@@ -24,6 +24,8 @@ PKG_MAINTAINER:=Vittorio Gambaletta <openwrt@vittgam.net>
 # generated from drivers/dahdi/Module.symvers.
 PKG_EXTMOD_SUBDIRS:=drivers/dahdi
 
+PKG_FILE_DEPENDS+=$(CURDIR)/../oslec/src/oslec.h
+
 include $(INCLUDE_DIR)/package.mk
 
 define KernelPackage/dahdi
@@ -86,7 +88,7 @@ endef
 define Build/Prepare
 	$(Build/Prepare/Default)
 	mkdir -p $(PKG_BUILD_DIR)/drivers/staging/echo/
-	$(CP) ./files/oslec.h $(PKG_BUILD_DIR)/drivers/staging/echo/
+	$(CP) $(CURDIR)/../oslec/src/oslec.h $(PKG_BUILD_DIR)/drivers/staging/echo/
 endef
 
 define Build/Compile

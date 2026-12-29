@@ -23,6 +23,8 @@ PKG_LICENSE:=LGPL-2.1
 PKG_LICENSE_FILES:=COPYING
 PKG_MAINTAINER:=Jiri Slachta <jiri@slachta.eu>
 
+NATIVE_DEV_DEPENDS:=libgnutls-dev
+
 include $(INCLUDE_DIR)/package.mk
 
 define Package/libiksemel
@@ -41,20 +43,29 @@ in ANSI C except the network code (which is POSIX compatible), thus
 highly portable.
 endef
 
-define Build/InstallDev
+define Package/libiksemel/install
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libiksemel.so.* $(1)/usr/lib/
+endef
+
+$(eval $(call BuildPackage,libiksemel))
+
+define Package/libiksemel-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=libiksemel development files
+  DEPENDS:=+libiksemel +libgnutls-dev
+endef
+
+define Package/libiksemel-dev/install
 	$(INSTALL_DIR) $(1)/usr/include/
 	$(CP) $(PKG_INSTALL_DIR)/usr/include/iksemel.h $(1)/usr/include/
 	
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libiksemel.{a,so*} $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libiksemel.so $(1)/usr/lib/
 	
 	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/iksemel.pc $(1)/usr/lib/pkgconfig/
 endef
 
-define Package/libiksemel/install
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libiksemel.so* $(1)/usr/lib/
-endef
-
-$(eval $(call BuildPackage,libiksemel))
+$(eval $(call BuildPackage,libiksemel-dev))

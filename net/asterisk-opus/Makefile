@@ -20,10 +20,12 @@ PKG_LICENSE:=GPL-2.0
 PKG_LICENSE_FILES:=LICENSE
 PKG_MAINTAINER:=Jiri Slachta <jiri@slachta.eu>
 
+NATIVE_DEV_DEPENDS:=asterisk-dev libopus-dev PACKAGE_asterisk-format-ogg-opus:libopusenc-dev PACKAGE_asterisk-format-ogg-opus:libopusfile-dev
+
 include $(INCLUDE_DIR)/package.mk
 
-TARGET_CFLAGS += \
-	$(FPIC)
+NATIVE_EXTRA_CFLAGS += \
+	-fPIC
 
 define Package/asterisk-opus/Default
   SUBMENU:=Telephony

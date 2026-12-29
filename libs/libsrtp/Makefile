@@ -21,10 +21,12 @@ PKG_LICENSE:=BSD-3-Clause
 PKG_LICENSE_FILES:=LICENSE
 PKG_CPE_ID:=cpe:/a:cisco:libsrtp
 
+NATIVE_DEV_DEPENDS:=libopenssl-dev
+
 include $(INCLUDE_DIR)/package.mk
 
-CONFIGURE_ARGS+=--enable-openssl
-TARGET_LDFLAGS+=-Wl,--as-needed
+NATIVE_CONFIGURE_ARGS+=--enable-openssl
+NATIVE_EXTRA_LDFLAGS+=-Wl,--as-needed
 
 define Package/libsrtp2
   SUBMENU:=Telephony
@@ -46,15 +48,6 @@ define Build/Install
 	$(call Build/Install/Default,all shared_library install)
 endef
 
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/include
-	$(CP) $(PKG_INSTALL_DIR)/usr/include/srtp2 $(1)/usr/include/
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libsrtp2.{a,so*} $(1)/usr/lib/
-	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/libsrtp2.pc $(1)/usr/lib/pkgconfig/
-endef
-
 define Package/libsrtp2/install
 	$(INSTALL_DIR) $(1)/usr/lib
 	$(CP) \
@@ -63,3 +56,21 @@ define Package/libsrtp2/install
 endef
 
 $(eval $(call BuildPackage,libsrtp2))
+
+define Package/libsrtp2-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=libsrtp2 development files
+  DEPENDS:=+libsrtp2 +libopenssl-dev
+endef
+
+define Package/libsrtp2-dev/install
+	$(INSTALL_DIR) $(1)/usr/include
+	$(CP) $(PKG_INSTALL_DIR)/usr/include/srtp2 $(1)/usr/include/
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libsrtp2.so $(1)/usr/lib/
+	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/libsrtp2.pc $(1)/usr/lib/pkgconfig/
+endef
+
+$(eval $(call BuildPackage,libsrtp2-dev))

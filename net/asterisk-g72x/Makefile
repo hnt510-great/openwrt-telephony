@@ -24,6 +24,8 @@ PKG_MAINTAINER:=Alex Samorukov <samm@os2.kiev.ua>
 
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
 
+NATIVE_DEV_DEPENDS:=asterisk-dev bcg729-dev
+
 include $(INCLUDE_DIR)/package.mk
 
 define Package/asterisk-codec-g729
@@ -39,10 +41,10 @@ define Package/asterisk-codec-g729/description
  Asterisk G.729 codec based on bcg729 implementation.
 endef
 
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--with-bcg729 \
 	--enable-shared \
-	--with-asterisk-includes=$(STAGING_DIR)/usr/include
+	--with-asterisk-includes=/usr/include
 
 define Package/asterisk-codec-g729/install
 	$(INSTALL_DIR) $(1)/usr/lib/asterisk/modules

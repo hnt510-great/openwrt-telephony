@@ -2724,7 +2724,7 @@
 @@ -0,0 +1,10 @@
 +obj-m += dahdi_hfcs.o
 +
-+EXTRA_CFLAGS := -I$(src)/.. -Wno-undef
++ccflags-y := -I$(DAHDI_INCLUDE) -I$(src)/..
 +
 +dahdi_hfcs-objs := base.o fifo.o
 +

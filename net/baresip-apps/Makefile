@@ -16,6 +16,8 @@ PKG_MAINTAINER:=Daniel Danzberger <dd@embedd.com>
 PKG_BUILD_PARALLEL:=1
 PKG_INSTALL:=1
 
+NATIVE_DEV_DEPENDS:=baresip-dev libre-dev
+
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk
 

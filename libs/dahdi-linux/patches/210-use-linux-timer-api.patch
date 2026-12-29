@@ -1,0 +1,106 @@
+Use the current Linux timer API and install the hrtimer callback at setup.
+
+--- a/drivers/dahdi/dahdi-base.c
++++ b/drivers/dahdi/dahdi-base.c
+@@ -10132 +10132 @@
+-	del_timer_sync(&core_timer.timer);
++	timer_delete_sync(&core_timer.timer);
+@@ -10424 +10424 @@
+-	del_timer(&watchdogtimer);
++	timer_delete(&watchdogtimer);
+--- a/drivers/dahdi/dahdi_dummy.c
++++ b/drivers/dahdi/dahdi_dummy.c
+@@ -232,5 +232,2 @@
+-	hrtimer_init(&zaptimer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+-	printk(KERN_DEBUG "dahdi_dummy: Initialized High Resolution Timer\n");
+-
+-	/* Set timer callback function */
+-	zaptimer.function = dahdi_dummy_hr_int;
++	hrtimer_setup(&zaptimer, dahdi_dummy_hr_int, CLOCK_MONOTONIC,
++		      HRTIMER_MODE_REL);
+@@ -261 +258 @@
+-	del_timer_sync(&timer);
++	timer_delete_sync(&timer);
+--- a/drivers/dahdi/dahdi_dynamic.c
++++ b/drivers/dahdi/dahdi_dynamic.c
+@@ -897 +897 @@
+-	del_timer_sync(&alarmcheck);
++	timer_delete_sync(&alarmcheck);
+@@ -900 +900 @@
+-	del_timer(&alarmcheck);
++	timer_delete(&alarmcheck);
+--- a/drivers/dahdi/dahdi_dynamic_ethmf.c
++++ b/drivers/dahdi/dahdi_dynamic_ethmf.c
+@@ -782 +782 @@
+-	del_timer_sync(&timer);
++	timer_delete_sync(&timer);
+--- a/drivers/dahdi/voicebus/voicebus.c
++++ b/drivers/dahdi/voicebus/voicebus.c
+@@ -1158 +1158 @@
+-	del_timer_sync(&vb->timer);
++	timer_delete_sync(&vb->timer);
+@@ -1736 +1736 @@
+-	struct voicebus *vb = from_timer(vb, timer, timer);
++	struct voicebus *vb = timer_container_of(vb, timer, timer);
+--- a/drivers/dahdi/wctc4xxp/base.c
++++ b/drivers/dahdi/wctc4xxp/base.c
+@@ -3657 +3657 @@
+-	struct wcdte *wc = from_timer(wc, timer, watchdog);
++	struct wcdte *wc = timer_container_of(wc, timer, watchdog);
+@@ -4168,2 +4168,2 @@
+-	if (del_timer_sync(&wc->watchdog))
+-		del_timer_sync(&wc->watchdog);
++	if (timer_delete_sync(&wc->watchdog))
++		timer_delete_sync(&wc->watchdog);
+--- a/drivers/dahdi/wcte12xp/base.c
++++ b/drivers/dahdi/wcte12xp/base.c
+@@ -2130 +2130 @@
+-	del_timer_sync(&wc->timer);
++	timer_delete_sync(&wc->timer);
+@@ -2783 +2783 @@
+-	struct t1 *wc = from_timer(wc, timer, timer);
++	struct t1 *wc = timer_container_of(wc, timer, timer);
+@@ -3098 +3098 @@
+-	del_timer_sync(&wc->timer);
++	timer_delete_sync(&wc->timer);
+@@ -3109 +3109 @@
+-	del_timer_sync(&wc->timer);
++	timer_delete_sync(&wc->timer);
+--- a/drivers/dahdi/wcte13xp-base.c
++++ b/drivers/dahdi/wcte13xp-base.c
+@@ -1864 +1864 @@
+-	del_timer_sync(&wc->timer);
++	timer_delete_sync(&wc->timer);
+@@ -2392 +2392 @@
+-	struct t13x *wc = from_timer(wc, timer, timer);
++	struct t13x *wc = timer_container_of(wc, timer, timer);
+@@ -2739 +2739 @@
+-	del_timer_sync(&wc->timer);
++	timer_delete_sync(&wc->timer);
+@@ -2741 +2741 @@
+-	del_timer_sync(&wc->timer);
++	timer_delete_sync(&wc->timer);
+--- a/drivers/dahdi/wcte43x-base.c
++++ b/drivers/dahdi/wcte43x-base.c
+@@ -3181 +3181 @@
+-	struct t43x *wc = from_timer(wc, timer, timer);
++	struct t43x *wc = timer_container_of(wc, timer, timer);
+@@ -3570 +3570 @@
+-	del_timer_sync(&wc->timer);
++	timer_delete_sync(&wc->timer);
+@@ -3572 +3572 @@
+-	del_timer_sync(&wc->timer);
++	timer_delete_sync(&wc->timer);
+--- a/drivers/dahdi/xpp/xbus-core.c
++++ b/drivers/dahdi/xpp/xbus-core.c
+@@ -1520 +1520 @@
+-	del_timer_sync(&xbus->command_timer);
++	timer_delete_sync(&xbus->command_timer);
+--- a/drivers/dahdi/xpp/xbus-pcm.c
++++ b/drivers/dahdi/xpp/xbus-pcm.c
+@@ -355 +355 @@
+-	xbus_t *xbus = from_timer(xbus, timer, command_timer);
++	xbus_t *xbus = timer_container_of(xbus, timer, command_timer);
+@@ -375 +375 @@
+-		del_timer(&xbus->command_timer);
++		timer_delete(&xbus->command_timer);

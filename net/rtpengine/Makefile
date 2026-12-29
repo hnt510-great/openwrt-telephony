@@ -4,22 +4,11 @@
 #
 
 include $(TOPDIR)/rules.mk
-include $(INCLUDE_DIR)/kernel.mk
 
 PKG_NAME:=rtpengine
-PKG_VERSION:=11.5.1.49
-PKG_RELEASE:=2
-
-PKG_SOURCE:=$(PKG_NAME)-mr$(PKG_VERSION).tar.gz
-PKG_SOURCE_URL:=https://codeload.github.com/sipwise/rtpengine/tar.gz/mr$(PKG_VERSION)?
-PKG_HASH:=33e9565ad221ba86bb985d3983a3871edc17c0b4221bc220fdb3715fce0a828a
+include ./source.mk
 
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(BUILD_VARIANT)/$(PKG_NAME)-mr$(PKG_VERSION)
-
-PKG_LICENSE:=GPL-3.0
-PKG_LICENSE_FILES:=LICENSE
-
-PKG_MAINTAINER:=
 
 # When building in parallel, some files (like streambuf.c or dtmflib.c)
 # are generated multiple times by the rtpengine build system.
@@ -27,11 +16,17 @@ PKG_MAINTAINER:=
 # errors.
 PKG_BUILD_PARALLEL:=0
 
-PKG_BUILD_DEPENDS:=gperf/host perl/host
+NATIVE_TOOL_DEPENDS:=gperf perl
+NATIVE_DEV_DEPENDS:=iptables-dev
+NATIVE_DEV_DEPENDS+=$(addprefix PACKAGE_rtpengine||PACKAGE_rtpengine-no-transcode:,\
+	glib2-dev json-glib-dev libevent2-dev libhiredis-dev libopenssl-dev libpcap-dev libpcre2-dev libwebsockets-openssl-dev libopus-dev xmlrpc-c-dev zlib-dev)
+NATIVE_DEV_DEPENDS+=PACKAGE_rtpengine&&PACKAGE_libmosquitto-ssl||PACKAGE_rtpengine-no-transcode&&PACKAGE_libmosquitto-ssl:libmosquitto-ssl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_rtpengine&&PACKAGE_libmosquitto-nossl||PACKAGE_rtpengine-no-transcode&&PACKAGE_libmosquitto-nossl:libmosquitto-nossl-dev
+NATIVE_DEV_DEPENDS/transcode:=bcg729-dev libffmpeg-dev libmariadb-dev libspandsp3-dev
+NATIVE_DEV_DEPENDS+=$(addprefix PACKAGE_rtpengine-recording:,\
+	bcg729-dev glib2-dev libffmpeg-dev libmariadb-dev libopenssl-dev libcurl-dev)
 
-# With below variable set, $(PKG_SYMVERS_DIR)/rtpengine.symvers gets generated
-# from kernel-module/Module.symvers.
-PKG_EXTMOD_SUBDIRS:=kernel-module
+PKG_CONFIG_DEPENDS+=CONFIG_PACKAGE_iptables-mod-rtpengine
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/nls.mk
@@ -67,14 +62,6 @@ RECORDING_DEPENDS := \
 	+libmariadb \
 	+libopenssl \
 	+libcurl
-
-RTPENGINE_USERID:=378
-RTPENGINE_GROUPID:=$(RTPENGINE_USERID)
-RTPENGINE_USER:=$(PKG_NAME)=$(RTPENGINE_USERID):$(PKG_NAME)=$(RTPENGINE_GROUPID)
-
-define Package/rtpengine/Default
-  URL:=https://github.com/sipwise/rtpengine
-endef
 
 define Package/rtpengine/Template
 $(call Package/rtpengine/Default)
@@ -196,93 +183,44 @@ $(call Package/rtpengine/Default)
   SECTION:=net
   SUBMENU:=Firewall
   DEPENDS:=+PACKAGE_iptables-mod-rtpengine:libxtables
+ifeq ($(CONFIG_NATIVE_AMD64_KERNEL),y)
+  USERID:=$(RTPENGINE_USER)
+endif
 endef
 
 define Package/iptables-mod-rtpengine/install
+	$(if $(CONFIG_NATIVE_AMD64_KERNEL),\
+		$(INSTALL_DIR) $(1)/usr/lib/modprobe.d && \
+		echo 'options xt_RTPENGINE proc_uid=$(RTPENGINE_USERID) proc_gid=$(RTPENGINE_GROUPID)' >$(1)/usr/lib/modprobe.d/xt_RTPENGINE.conf)
 	$(INSTALL_DIR) $(1)/usr/lib/iptables
 	$(INSTALL_BIN) \
 		$(PKG_BUILD_DIR)/iptables-extension/libxt_RTPENGINE.so \
 						$(1)/usr/lib/iptables
 endef
 
-define KernelPackage/ipt-rtpengine
-$(call Package/rtpengine/Default)
-  TITLE:=Sipwise rtpengine netfilter module
-  SUBMENU:=Netfilter Extensions
-  FILES:=$(PKG_BUILD_DIR)/kernel-module/xt_RTPENGINE.$(LINUX_KMOD_SUFFIX)
-  AUTOLOAD:=$(call AutoProbe,xt_RTPENGINE)
-  DEPENDS := \
-	  +PACKAGE_kmod-ipt-rtpengine:kmod-crypto-aead \
-	  +PACKAGE_kmod-ipt-rtpengine:kmod-crypto-hash \
-	  +PACKAGE_kmod-ipt-rtpengine:kmod-ipt-core
-  MODPARAMS.xt_RTPENGINE := \
-	  proc_uid=$(RTPENGINE_USERID) \
-	  proc_gid=$(RTPENGINE_GROUPID)
-  USERID:=$(RTPENGINE_USER)
-endef
-
-define KernelPackage/ipt-rtpengine/conffiles
-/etc/modules.d/ipt-rtpengine
-endef
-
-define KernelPackage/ipt-rtpengine/description
-Netfilter kernel module for rtpengine
-
-endef
-
-MAKE_VARS+=RTPENGINE_VERSION=$(PKG_VERSION)
-
+NATIVE_MAKE_FLAGS+=RTPENGINE_VERSION=$(PKG_VERSION)
 ifeq ($(BUILD_VARIANT),no-transcode)
-  MAKE_VARS+=with_transcoding=no
+  NATIVE_MAKE_FLAGS+=with_transcoding=no
 endif
-
-# rtpengine uses Debian's dpkg utility programs if it can find them. But
-# we don't want build host flags to leak into our cross-compile.
-define Build/Prepare
-	$(call Build/Prepare/Default)
-ifeq ($(QUILT),)
-	cd "$(PKG_BUILD_DIR)" && \
-		$(FIND) . -maxdepth 2 -name "*Makefile" | \
-		xargs  -I{} $(SED) \
-		'/shell which dpkg-/s/dpkg/OpenWrt-has-no-dpkg/' {} && \
-		$(SED) 's|#!/usr/bin/perl|#!$(STAGING_DIR_HOSTPKG)/usr/bin/perl|' \
-		utils/const_str_hash
-endif
-endef
 
 define Build/Configure
 endef
 
 define Build/Compile
-
-ifneq ($(CONFIG_PACKAGE_kmod-ipt-rtpengine),)
-	RTPENGINE_VERSION=$(PKG_VERSION) $(MAKE) \
-		$(PKG_JOBS) \
-		-C $(PKG_BUILD_DIR)/kernel-module \
-		KSRC=$(LINUX_DIR) \
-		$(KERNEL_MAKE_FLAGS)
-endif
-
 ifneq ($(CONFIG_PACKAGE_iptables-mod-rtpengine),)
-	$(call Build/Compile/Default,-C $(PKG_BUILD_DIR)/iptables-extension)
+	$(call Build/Compile/Default,-C /work/src/iptables-extension)
 endif
 
 ifneq ($(CONFIG_PACKAGE_rtpengine)$(CONFIG_PACKAGE_rtpengine-no-transcode),)
-	$(call Build/Compile/Default,-C $(PKG_BUILD_DIR)/daemon)
+	$(call Build/Compile/Default,-C /work/src/daemon)
 endif
 
 ifneq ($(CONFIG_PACKAGE_rtpengine-recording),)
-	$(call Build/Compile/Default,-C $(PKG_BUILD_DIR)/recording-daemon)
+	$(call Build/Compile/Default,-C /work/src/recording-daemon)
 endif
 
 endef
 
-define Build/InstallDev
-endef
-
-# KernelPackage calls need to go first, otherwise hooks like
-# collect_module_symvers won't get added.
-$(eval $(call KernelPackage,ipt-rtpengine))
 $(eval $(call BuildPackage,rtpengine-no-transcode))
 $(eval $(call BuildPackage,iptables-mod-rtpengine))
 $(eval $(call BuildPackage,rtpengine))

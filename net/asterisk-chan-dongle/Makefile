@@ -24,6 +24,8 @@ PKG_MAINTAINER:=Jiri Slachta <jiri@slachta.eu>
 
 MODULES_DIR:=/usr/lib/asterisk/modules
 
+NATIVE_DEV_DEPENDS:=asterisk-dev libsqlite3-dev
+
 include $(INCLUDE_DIR)/package.mk
 # asterisk-chan-dongle needs iconv
 include $(INCLUDE_DIR)/nls.mk
@@ -41,22 +43,12 @@ define Package/asterisk-chan-dongle/description
  Asterisk channel driver for Huawei UMTS 3G dongle.
 endef
 
-CONFIGURE_ARGS+= \
-	--with-asterisk=$(STAGING_DIR)/usr/include \
+NATIVE_CONFIGURE_ARGS+= \
+	--with-asterisk=/usr/include \
 	--with-astversion=18
 
-ifeq ($(CONFIG_BUILD_NLS),y)
-CONFIGURE_ARGS+=--with-iconv=$(ICONV_PREFIX)/include
-else
-CONFIGURE_ARGS+=--with-iconv=$(TOOLCHAIN_DIR)/include
-endif
-
-MAKE_FLAGS+=LD="$(TARGET_CC)"
-
-CONFIGURE_VARS += \
-	DESTDIR="$(MODULES_DIR)" \
-	ac_cv_type_size_t=yes \
-	ac_cv_type_ssize_t=yes
+NATIVE_CONFIGURE_ARGS+=--with-iconv=/usr/include
+NATIVE_MAKE_FLAGS+=LD=gcc DESTDIR="$(MODULES_DIR)"
 
 define Package/asterisk-chan-dongle/conffiles
 /etc/asterisk/dongle.conf
@@ -82,16 +74,6 @@ if [ -z "$${IPKG_INSTROOT}" ]; then
   echo
 fi
 exit 0
-endef
-
-define Build/Prepare
-	$(call Build/Prepare/Default)
-ifeq ($(QUILT),)
-ifeq ($(CONFIG_BUILD_NLS),y)
-	$(SED) 's/\[iconv\], \[c iconv\]/[libiconv], [iconv]/' \
-		"$(PKG_BUILD_DIR)/configure.ac"
-endif
-endif
 endef
 
 $(eval $(call BuildPackage,asterisk-chan-dongle))

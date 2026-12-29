@@ -39,12 +39,7 @@ define Package/miax/description
 endef
 
 define Build/Compile
-	$(MAKE) -C "$(PKG_BUILD_DIR)" \
-		CC="$(TARGET_CC)" \
-		OFLAGS="$(TARGET_CFLAGS)" \
-		CPPFLAGS="$(TARGET_CPPFLAGS)" \
-		LDFLAGS="$(TARGET_LDFLAGS)" \
-		all
+	$(NATIVE_PKG_RUN) --script 'make CC=gcc OFLAGS="$$$${CFLAGS:-}" CPPFLAGS="$$$${CPPFLAGS:-}" LDFLAGS="$$$${LDFLAGS:-}" all'
 endef
 
 define Package/miax/install	

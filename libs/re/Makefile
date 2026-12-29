@@ -22,6 +22,8 @@ PKG_MAINTAINER:=Jiri Slachta <jiri@slachta.eu>
 PKG_BUILD_PARALLEL:=1
 PKG_INSTALL:=1
 
+NATIVE_DEV_DEPENDS:=libopenssl-dev zlib-dev
+
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk
 
@@ -35,14 +37,25 @@ define Package/libre
   ABI_VERSION:=2
 endef
 
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr
-	$(CP) $(PKG_INSTALL_DIR)/usr/* $(1)/usr
-endef
-
 define Package/libre/install
 	$(INSTALL_DIR) $(1)/usr/lib
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libre.so.* $(1)/usr/lib
 endef
 
 $(eval $(call BuildPackage,libre))
+
+define Package/libre-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=libre development files
+  DEPENDS:=+libre +libopenssl-dev +zlib-dev
+endef
+
+define Package/libre-dev/install
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/include $(1)/usr/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libre.so $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig $(1)/usr/lib/
+endef
+
+$(eval $(call BuildPackage,libre-dev))

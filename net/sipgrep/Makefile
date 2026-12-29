@@ -27,6 +27,8 @@ PKG_BUILD_PARALLEL:=1
 
 PKG_CONFIG_DEPENDS:=CONFIG_IPV6
 
+NATIVE_DEV_DEPENDS:=libpcap-dev libpcre2-dev
+
 include $(INCLUDE_DIR)/package.mk
 
 define Package/sipgrep
@@ -44,7 +46,7 @@ troubleshoot SIP signaling over IP networks, allowing the user to
 specify extended regular expressions matching against SIP headers.
 endef
 
-CONFIGURE_ARGS+=$(if $(CONFIG_IPV6),en,dis)able-ipv6
+NATIVE_CONFIGURE_ARGS+=$(if $(CONFIG_IPV6),en,dis)able-ipv6
 
 define Package/sipgrep/install
 	$(INSTALL_DIR) $(1)/usr/bin

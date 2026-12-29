@@ -18,6 +18,8 @@ PKG_MAINTAINER:=Daniel Golle <daniel@makrotopia.org>
 
 PKG_INSTALL:=1
 
+NATIVE_DEV_DEPENDS:=dahdi-tools-libtonezone-dev dahdi-headers-dev
+
 include $(INCLUDE_DIR)/package.mk
 
 define Package/libpri
@@ -35,24 +37,34 @@ define Package/libpri/description
 	Lucent 5E Custom protocols on switches from Nortel and Lucent.
 endef
 
-MAKE_FLAGS += \
+NATIVE_MAKE_FLAGS += \
 	OSARCH=Linux \
 	LDCONFIG=ldconfig
 
 define Build/Configure
 endef
 
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/include
-	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/*.h $(1)/usr/include/
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libpri*.a $(1)/usr/lib/
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libpri*.so* $(1)/usr/lib/
-endef
+NATIVE_MAKE_INSTALL_FLAGS+=$(NATIVE_MAKE_FLAGS)
 
 define Package/libpri/install
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libpri*.so* $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libpri*.so.* $(1)/usr/lib/
 endef
 
 $(eval $(call BuildPackage,libpri))
+
+define Package/libpri-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=libpri development files
+  DEPENDS:=+libpri +dahdi-tools-libtonezone-dev +dahdi-headers-dev
+endef
+
+define Package/libpri-dev/install
+	$(INSTALL_DIR) $(1)/usr/include
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/*.h $(1)/usr/include/
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libpri*.so $(1)/usr/lib/
+endef
+
+$(eval $(call BuildPackage,libpri-dev))

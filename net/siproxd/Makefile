@@ -26,6 +26,8 @@ PKG_LICENSE:=GPL-2.0+
 PKG_LICENSE_FILES:=COPYING
 PKG_MAINTAINER:=Tony Ambardar <itugrok@yahoo.com>
 
+NATIVE_DEV_DEPENDS:=libltdl-dev libosip2-dev libsqlite3-dev
+
 include $(INCLUDE_DIR)/package.mk
 
 define Package/siproxd/Default
@@ -60,16 +62,18 @@ define Package/siproxd/config
 		  consume more memory (e.g. RSS of 17 MB with upstream default 512).
 endef
 
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--enable-reproducible-build \
-	--with-libosip-prefix="$(STAGING_DIR)/usr" \
+	--with-libosip-prefix="/usr" \
 	--without-included-ltdl \
 	--disable-doc
 
-MAKE_FLAGS+= \
+NATIVE_MAKE_FLAGS+= \
 	SUBDIRS="src contrib"
 
-TARGET_CFLAGS+= \
+NATIVE_MAKE_INSTALL_FLAGS+=$(NATIVE_MAKE_FLAGS)
+
+NATIVE_EXTRA_CFLAGS+= \
 	-Wno-unused-const-variable
 
 URLMAP:=$(CONFIG_SIPROXD_MAX_CLIENTS)

@@ -18,6 +18,8 @@ PKG_HASH:=0d202f562fcc9f5aee578d5e9383fb321a69e1b04f1785757eccfba2fc5eeefe
 PKG_LICENSE:=GPL-2.0+ BSD-3-Clause Zlib
 PKG_LICENSE_FILES:=LICENSE.txt
 
+NATIVE_DEV_DEPENDS:=libncurses-dev libpcap-dev
+
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk
 
@@ -38,9 +40,6 @@ define Package/sipp/description
  UAS) and establishes and releases multiple calls with the INVITE and BYE
  methods.
 endef
-
-# Otherwise OpenWrt's CPPFLAGS are ignored
-TARGET_CFLAGS += $(TARGET_CPPFLAGS)
 
 # Use "common" options, see build.sh (we don't have gsl though)
 CMAKE_OPTIONS += \

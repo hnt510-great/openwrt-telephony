@@ -29,6 +29,8 @@ PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
 
 PKG_CONFIG_DEPENDS:=CONFIG_SOFT_FLOAT
 
+NATIVE_DEV_DEPENDS:=libopenssl-dev util-linux-dev
+
 include $(INCLUDE_DIR)/package.mk
 
 define Package/pjproject/Default
@@ -41,7 +43,7 @@ endef
 
 define Package/pjproject/install/lib
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/$(2).so* $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/$(2).so.* $(1)/usr/lib
 endef
 
 define PJSIPpackage
@@ -58,7 +60,7 @@ $(call Package/pjproject/install/lib,$$(1),$2)
   $$(eval $$(call BuildPackage,$(1)))
 endef
 
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	$(if $(CONFIG_SOFT_FLOAT),--disable-floating-point) \
 	--disable-android-mediacodec \
 	--disable-bcg729 \
@@ -88,33 +90,19 @@ CONFIGURE_ARGS+= \
 	--disable-v4l2 \
 	--disable-video \
 	--enable-shared \
-	--with-ssl="$(STAGING_DIR)/usr" \
+	--with-ssl="/usr" \
 	--without-external-gsm \
 	--without-external-pa \
 	--without-external-webrtc
 
-TARGET_CFLAGS+=$(TARGET_CPPFLAGS)
-
 define Build/Compile
-	$(MAKE) $(PKG_JOBS) -C $(PKG_BUILD_DIR) EXCLUDE_APP=1 dep
-	$(MAKE) $(PKG_JOBS) -C $(PKG_BUILD_DIR) EXCLUDE_APP=1
+	$(call Build/Compile/Default,EXCLUDE_APP=1 dep)
+	$(call Build/Compile/Default,EXCLUDE_APP=1)
 endef
 
 PJPROJECT_LIBS:= \
 	libpj libpjlib-util libpjmedia libpjnath libpjsip-simple \
 	libpjsip-ua libpjsip libpjsua libpjsua2
-
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/{include,lib}
-	
-	$(CP) -R $(PKG_INSTALL_DIR)/usr/include/* $(1)/usr/include
-
-	$(foreach m,$(PJPROJECT_LIBS),$(CP) $(PKG_INSTALL_DIR)/usr/lib/$(m)* $(1)/usr/lib;)
-
-	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
-	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/libpjproject.pc \
-		$(1)/usr/lib/pkgconfig
-endef
 
 $(eval $(call PJSIPpackage,libpj,libpj,+librt))
 $(eval $(call PJSIPpackage,libpjlib-util,libpjlib-util,+libpj +librt))
@@ -125,3 +113,24 @@ $(eval $(call PJSIPpackage,libpjsip-ua,libpjsip-ua,+libpj +libpjlib-util +libpjm
 $(eval $(call PJSIPpackage,libpjsip,libpjsip,+libpj +libpjlib-util +librt))
 $(eval $(call PJSIPpackage,libpjsua,libpjsua,+libpj +libpjlib-util +libpjmedia +libpjnath +libpjsip-simple +libpjsip-ua +libpjsip +librt))
 $(eval $(call PJSIPpackage,libpjsua2,libpjsua2,+libpj +libpjlib-util +libpjmedia +libpjnath +libpjsip-simple +libpjsip-ua +libpjsip +librt +libpjsua))
+
+define Package/pjproject-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=libpj development files
+  DEPENDS:=+libpj +libopenssl-dev +util-linux-dev $(addprefix +,$(filter-out libpj,$(PJPROJECT_LIBS)))
+endef
+
+define Package/pjproject-dev/install
+	$(INSTALL_DIR) $(1)/usr/{include,lib}
+
+	$(CP) -R $(PKG_INSTALL_DIR)/usr/include/* $(1)/usr/include
+
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.so $(1)/usr/lib/
+
+	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/libpjproject.pc \
+		$(1)/usr/lib/pkgconfig
+endef
+
+$(eval $(call BuildPackage,pjproject-dev))

@@ -27,6 +27,9 @@ PKG_LICENSE_FILES:=LICENSE
 PKG_CPE_ID:=cpe:/a:rtpproxy:rtpproxy
 PKG_MAINTAINER:=Jiri Slachta <jiri@slachta.eu>
 
+NATIVE_DEV_DEPENDS:=libsrtp2-dev PACKAGE_rtpproxy-util-extractaudio:bcg729-dev \
+	PACKAGE_rtpproxy-util-extractaudio:libsndfile-dev PACKAGE_rtpproxy-util-makeann:bcg729-dev
+
 include $(INCLUDE_DIR)/package.mk
 
 define Package/rtpproxy/Default
@@ -60,12 +63,9 @@ $(call Package/rtpproxy/Default)
   TITLE:=RTPproxy RTCP HEP accounting module
 endef
 
-CONFIGURE_ARGS += \
+NATIVE_CONFIGURE_ARGS += \
 	--without-xsltproc \
 	--disable-debug
-
-# Otherwise OpenWrt's CPPFLAGS are ignored
-TARGET_CFLAGS+=$(TARGET_CPPFLAGS)
 
 define Package/rtpproxy/install
 	$(INSTALL_DIR) $(1)/usr/bin

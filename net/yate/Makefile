@@ -26,11 +26,6 @@ PKG_FIXUP:=autoreconf
 PKG_BUILD_PARALLEL:=0
 PKG_INSTALL:=1
 
-PKG_BUILD_DEPENDS:=HOST_OS_MACOS:fakeuname/host
-
-# Yate currently does not compile with FORTIFY_SOURCE enabled
-PKG_FORTIFY_SOURCE:=0
-
 PKG_CONFIG_DEPENDS:= \
 	CONFIG_PACKAGE_$(PKG_NAME)-mod-faxchan \
 	CONFIG_PACKAGE_$(PKG_NAME)-mod-g722webrtc \
@@ -46,12 +41,18 @@ PKG_CONFIG_DEPENDS:= \
 	CONFIG_PACKAGE_$(PKG_NAME)-mod-zlibcompress \
 	CONFIG_SOFT_FLOAT
 
+NATIVE_DEV_DEPENDS:=PACKAGE_yate-mod-zapcard:dahdi-headers-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_yate-mod-alsachan:alsa-lib-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_yate-mod-faxchan:libspandsp-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_yate-mod-mysqldb:libmariadb-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_yate-mod-openssl:libopenssl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_yate-mod-pgsqldb:libpq-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_yate-mod-speexcodec:libspeex-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_yate-mod-sqlitedb:libsqlite3-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_yate-mod-zlibcompress:zlib-dev
+
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/nls.mk
-ifeq ($(CONFIG_HOST_OS_MACOS),y)
-    include $(TOPDIR)/feeds/packages/utils/fakeuname/fakeuname.mk
-endif
-
 define Package/$(PKG_NAME)/Default
   SUBMENU:=Telephony
   SECTION:=net
@@ -80,7 +81,7 @@ define Package/$(PKG_NAME)-scripts-perl
   $(call Package/yate/Default)
   DEPENDS += $(PKG_NAME) \
 	  +PACKAGE_$(PKG_NAME)-scripts-perl:$(PKG_NAME)-mod-extmodule \
-	  +PACKAGE_$(PKG_NAME)-scripts-perl:perlbase-data \
+	  +PACKAGE_$(PKG_NAME)-scripts-perl:perl \
 	  @!arc
   TITLE:= Perl module for Yate
 endef
@@ -91,13 +92,7 @@ define Package/$(PKG_NAME)-sounds
   TITLE := Sounds for Yate
 endef
 
-# Otherwise yate ignores CPPFLAGS
-TARGET_CFLAGS += $(TARGET_CPPFLAGS)
-
-CONFIGURE_VARS+= \
-	$(if $(CONFIG_HOST_OS_MACOS),PATH=$(FAKEUNAME_PATH):$(TARGET_PATH_PKG))
-
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--disable-atomics \
 	--disable-sctp \
 	--disable-tdmcard \
@@ -114,32 +109,33 @@ CONFIGURE_ARGS+= \
 	--without-qtstatic \
 	--without-wphwec \
 	$(if $(CONFIG_x86_64),--enable-sse2) \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-faxchan),--with-spandsp="$(STAGING_DIR)/usr/include",--without-spandsp) \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-faxchan),--with-spandsp="/usr/include",--without-spandsp) \
 	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-g722webrtc),--enable-g722-webrtc,--disable-g722-webrtc) \
 	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-ilbccodec),--enable-ilbc,--disable-ilbc) \
 	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-ilbcwebrtc),--enable-ilbc-webrtc,--disable-ilbc-webrtc) \
 	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-mysqldb),--with-mysql=yes,--without-mysql) \
 	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-openssl),--with-openssl,--without-openssl) \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-pgsqldb),--with-libpq="$(STAGING_DIR)/usr",--without-libpq) \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-speexcodec),--with-libspeex="$(STAGING_DIR)/usr/include",--without-libspeex) \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-pgsqldb),--with-libpq="/usr",--without-libpq) \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-speexcodec),--with-libspeex="/usr/include",--without-libspeex) \
 	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-sqlitedb),--with-sqlite,--without-sqlite) \
 	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-zapcard),,--disable-dahdi --disable-zaptel) \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-zlibcompress),--with-zlib="$(STAGING_DIR)/usr",--without-zlib)
-
-# The regexp implementation of musl 1.1.24 is not fully compatible with yate
-CONFIGURE_ARGS+= \
-	--enable-internalregex
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-mod-zlibcompress),--with-zlib="/usr",--without-zlib)
 
 ifneq ($(CONFIG_PACKAGE_$(PKG_NAME)-mod-isaccodec),)
-CONFIGURE_ARGS+=$(if $(CONFIG_SOFT_FLOAT),--disable-isac-float --enable-isac-fixed,--disable-isac-fixed --enable-isac-float)
+NATIVE_CONFIGURE_ARGS+=$(if $(CONFIG_SOFT_FLOAT),--disable-isac-float --enable-isac-fixed,--disable-isac-fixed --enable-isac-float)
 else
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--disable-isac-fixed \
 	--disable-isac-float
 endif
 
+define Build/Prepare
+	$(call Build/Prepare/Default)
+	$(SED) 's/mysql_config/mariadb_config/g;s/--libs_r/--libs/g' $(PKG_BUILD_DIR)/configure.ac
+endef
+
 define Build/Configure
-	(cd $(PKG_BUILD_DIR); ./yate-config.sh)
+	$(NATIVE_PKG_RUN) -- ./yate-config.sh
 	$(call Build/Configure/Default)
 endef
 
@@ -147,20 +143,10 @@ define Build/Install
 	$(call Build/Install/Default,install-noapi)
 endef
 
-define Build/InstallDev
-	$(INSTALL_DIR) $(STAGING_DIR)/usr/include
-	$(CP) $(PKG_INSTALL_DIR)/usr/include/* $(STAGING_DIR)/usr/include/
-	$(INSTALL_DIR) $(STAGING_DIR)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/* $(STAGING_DIR)/usr/lib/
-endef
-
 define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)/usr/lib
 
-	for yatelib in "" asn sig mgcp jabber script; do \
-		$(CP) $(PKG_INSTALL_DIR)/usr/lib/libyate$$$${yatelib}.so* $(1)/usr/lib ;\
-	done
-
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libyate*.so.* $(1)/usr/lib/
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/yate $(1)/usr/bin/
 	$(INSTALL_DIR) $(1)/etc/$(PKG_NAME)
@@ -184,6 +170,7 @@ define BuildPlugin
   define Package/$(PKG_NAME)-mod-$(subst _,-,$(1))
     $(call Package/yate/Default)
     DEPENDS:= $(PKG_NAME) $(patsubst +%,+PACKAGE_$(PKG_NAME)-mod-$(subst _,-,$(1)):%,$(4))
+    DEPENDS+= $(if $(filter zapcard,$(1)),+NATIVE_AMD64_KERNEL:dahdi-config)
     TITLE:=$(3)
   endef
 
@@ -309,3 +296,20 @@ $(eval $(call BuildPlugin,ysockschan,,SOCKS Channel,,,y))
 $(eval $(call BuildPlugin,ystunchan,,STUN Support,,,y))
 $(eval $(call BuildPlugin,zapcard,server,Zaptel PRI/TDM/FXS/FXO cards,@!aarch64 +kmod-dahdi,,y))
 $(eval $(call BuildPlugin,zlibcompress,,Zlib Compression,+zlib,,y))
+
+define Package/yate-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=yate development files
+  DEPENDS:=+yate
+endef
+
+define Package/yate-dev/install
+	$(INSTALL_DIR) $(1)/usr/{bin,include,lib/pkgconfig}
+	$(CP) $(PKG_INSTALL_DIR)/usr/bin/yate-config $(1)/usr/bin/
+	$(CP) $(PKG_INSTALL_DIR)/usr/include/yate $(1)/usr/include/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libyate*.so $(1)/usr/lib/
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/yate.pc $(1)/usr/lib/pkgconfig/
+endef
+
+$(eval $(call BuildPackage,yate-dev))

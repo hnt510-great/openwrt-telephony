@@ -25,13 +25,15 @@ PKG_FIXUP:=autoreconf
 
 PKG_INSTALL:=1
 
+NATIVE_DEV_DEPENDS:=dahdi-headers-dev
+
 include $(INCLUDE_DIR)/package.mk
 
 define Package/dahdi-cfg/Default
   SECTION:=utils
   CATEGORY:=Utilities
   SUBMENU:=Telephony
-  DEPENDS=+kmod-dahdi
+  DEPENDS=+kmod-dahdi +NATIVE_AMD64_KERNEL:dahdi-config
 endef
 
 define Package/dahdi-cfg
@@ -52,7 +54,7 @@ define Package/dahdi-tools-libtonezone
   TITLE:=DAHDI tonezone library
 endef
 
-CONFIGURE_ARGS += \
+NATIVE_CONFIGURE_ARGS += \
 	--disable-silent-rules \
 	--with-perllib="" \
 	--without-libusb \
@@ -64,16 +66,7 @@ CONFIGURE_ARGS += \
 	--without-usb
 
 # https://issues.asterisk.org/jira/browse/DAHTOOL-85
-TARGET_CFLAGS+=-fcommon
-
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libtonezone.{a,so*} \
-		$(1)/usr/lib/
-	$(INSTALL_DIR) $(1)/usr/include/dahdi
-	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/dahdi/tonezone.h \
-		$(1)/usr/include/dahdi/
-endef
+NATIVE_EXTRA_CFLAGS+=-fcommon
 
 define Package/dahdi-cfg/install
 	$(INSTALL_DIR) $(1)/usr/sbin
@@ -89,9 +82,27 @@ endef
 
 define Package/dahdi-tools-libtonezone/install
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libtonezone.so* $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libtonezone.so.* $(1)/usr/lib/
 endef
 
 $(eval $(call BuildPackage,dahdi-cfg))
 $(eval $(call BuildPackage,dahdi-monitor))
 $(eval $(call BuildPackage,dahdi-tools-libtonezone))
+
+define Package/dahdi-tools-libtonezone-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=dahdi-tools-libtonezone development files
+  DEPENDS:=+dahdi-tools-libtonezone +dahdi-headers-dev
+endef
+
+define Package/dahdi-tools-libtonezone-dev/install
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libtonezone.so \
+		$(1)/usr/lib/
+	$(INSTALL_DIR) $(1)/usr/include/dahdi
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/dahdi/tonezone.h \
+		$(1)/usr/include/dahdi/
+endef
+
+$(eval $(call BuildPackage,dahdi-tools-libtonezone-dev))

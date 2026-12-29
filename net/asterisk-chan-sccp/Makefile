@@ -27,7 +27,10 @@ PKG_MAINTAINER:=Jiri Slachta <jiri@slachta.eu>
 PKG_INSTALL:=1
 
 # need iconv.m4, otherwise error during autoreconf
-PKG_BUILD_DEPENDS:=gettext-full
+
+NATIVE_DEV_DEPENDS:=asterisk-dev libltdl-dev
+
+NATIVE_TOOL_DEPENDS:=gettext-tools
 
 include $(INCLUDE_DIR)/package.mk
 # chan-sccp needs iconv
@@ -54,12 +57,12 @@ Extended features include shared lines, presence / BLF, customizable
 feature buttons and custom device state.
 endef
 
-CONFIGURE_ARGS += \
+NATIVE_CONFIGURE_ARGS += \
 	--disable-debug \
 	--enable-advanced-functions \
 	--enable-conference \
 	--enable-video \
-	--with-asterisk=$(STAGING_DIR)/usr
+	--with-asterisk=/usr
 
 define Package/asterisk-chan-sccp/conffiles
 /etc/asterisk/sccp.conf

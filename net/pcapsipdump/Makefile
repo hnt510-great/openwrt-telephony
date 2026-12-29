@@ -19,6 +19,8 @@ PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0+
 PKG_LICENSE_FILES:=LICENSE
 
+NATIVE_DEV_DEPENDS:=libbsd-dev libpcap-dev
+
 include $(INCLUDE_DIR)/package.mk
 
 define Package/pcapsipdump
@@ -37,7 +39,7 @@ define Package/pcapsipdump/description
  thousands of concurrent SIP sessions).
 endef
 
-MAKE_FLAGS+=LIBS="-lpcap"
+NATIVE_MAKE_FLAGS+=LIBS="-lpcap"
 
 define Package/pcapsipdump/install
 	$(INSTALL_DIR) $(1)/usr/bin

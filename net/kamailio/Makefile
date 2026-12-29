@@ -241,17 +241,61 @@ PKG_CONFIG_DEPENDS:= \
 	$(patsubst %,CONFIG_PACKAGE_kamailio-mod-%,$(subst _,-,$(MODULES_AVAILABLE)))
 
 include $(INCLUDE_DIR)/nls.mk
+NATIVE_TOOL_DEPENDS:=which PACKAGE_kamailio-mod-erlang:erlang
+NATIVE_DEV_DEPENDS:=libncurses-dev libreadline-dev libxml2-dev PACKAGE_kamailio-util-kambdb-recover:libdb47-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-acc-json:jansson-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-app-lua:liblua-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-app-python3:python3-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-app-ruby:ruby-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-auth-ephemeral:libopenssl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-cdp:libopenssl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-cnxcc:libhiredis-dev PACKAGE_kamailio-mod-cnxcc:libevent2-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-crypto:libopenssl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-db2-ldap:libopenldap-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-db-berkeley:libdb47-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-db-mysql:libmariadb-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-db-postgres:libpq-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-db-redis:libhiredis-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-db-sqlite:libsqlite3-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-db-unixodbc:libodbc-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-dialplan:libpcre2-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-erlang:erlang-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-evapi:libev-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-gzcompress:zlib-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-h350:libopenldap-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-http-client:libcurl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-ims-ipsec-pcscf:libmnl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-jansson:jansson-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-janssonrpcc:libevent2-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-json:libjson-c-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-jsonrpcs:libevent2-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-lcr:libpcre2-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-ldap:libopenldap-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-nghttp2:libnghttp2-dev PACKAGE_kamailio-mod-nghttp2:libopenssl-dev PACKAGE_kamailio-mod-nghttp2:libevent2-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-ndb-redis:libhiredis-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-outbound:libopenssl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-pua-json:libjson-c-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-regex:libpcre2-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-sctp:libsctp-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-slack:libcurl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-snmpstats&&PACKAGE_libnetsnmp-ssl:libnetsnmp-ssl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-snmpstats&&PACKAGE_libnetsnmp-nossl:libnetsnmp-nossl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-tls:libopenssl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-utils:libcurl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-uuid:util-linux-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-websocket:libopenssl-dev PACKAGE_kamailio-mod-websocket:libunistring-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-xcap-client:libcurl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_kamailio-mod-xmpp:libexpat-dev
+
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/kernel.mk
 include $(TOPDIR)/feeds/packages/lang/python/python3-version.mk
 
 # Build reproducibly
-TARGET_CFLAGS += -DVERSION_NODATE=1
+NATIVE_EXTRA_CFLAGS += -DVERSION_NODATE=1
 
-PREBUILT_STAMP=$(STAGING_DIR)/stamp/.kamailio_prebuilt
 TAR_CMD:=$(HOST_TAR) -C $(PKG_BUILD_DIR) --strip-components 1 $(TAR_OPTIONS)
 
-INCL_MODULES:=
+INCL_MODULES:=$(foreach m,$(MODULES_AVAILABLE),$(if $(CONFIG_PACKAGE_kamailio-mod-$(subst _,-,$(m))),$(m)))
 
 define Package/kamailio/Default
   SECTION:=net
@@ -347,9 +391,6 @@ define BuildKamailioModule
     $$(call Package/kamailio/Default)
     TITLE:=$(2) for Kamailio
     DEPENDS:=kamailio $(patsubst +%,+PACKAGE_kamailio-mod-$(subst _,-,$(1)):%,$(4))
-    ifneq ($$(CONFIG_PACKAGE_kamailio-mod-$(subst _,-,$(1))),)
-    INCL_MODULES+=$(1)
-    endif
   endef
   define Package/kamailio-mod-$(subst _,-,$(1))/conffiles
 $(subst $(space),$(newline),$(foreach c,$(6),/etc/kamailio/$(c)))
@@ -370,77 +411,43 @@ $(foreach d,$(5),$(call Package/kamailio/install/dbfiles,$$(1),$(d));)
 $$(eval $$(call BuildPackage,kamailio-mod-$(subst _,-,$(1))))
 endef
 
-# Kamailio always builds a baseline of packages. The "standard" group is
-# the lightest baseline.
-
-# The following Kamailio libs are compiled into the core from 6.0.x onwards (and
-# thus no longer need to be installed via EXTRA_MODULES):
-#   libkamailio_ims
-#   libtrie
-#   lib{srdb1,srdb2}
-
-# EXTRA_MODULES:= \
-# 	$(if $(CONFIG_PACKAGE_kamailio-mod-carrierroute),,carrierroute) \
-# 	$(if $(CONFIG_PACKAGE_kamailio-mod-ims-diameter-server),,ims_diameter_server) \
-# 	$(if $(CONFIG_PACKAGE_kamailio-mod-uid-gflags),,uid_gflags)
-
-# Modules which depend on libopenssl
-# auth_ephemeral
-# cdp
-# crypto
-# dnssec
-# nghttp2
-# outbound
-# tls
-# websocket
-
-# MIPS tweak:
-#
-# Kamailio enables use of fast inline assembly locks when ARCH is set to
-# "mips2". When ARCH is set to "mips" instead, Kamailio assumes it is dealing
-# with an old 32-bit MIPS CPU without hardware locking support (like R3000).
-#
-# When CONFIG_CPU_TYPE matches one of the identifiers in the list below, set
-# ARCH to "mips2" to get FAST_LOCK support.
-ifeq ($(call qstrip,$(CONFIG_ARCH)),mips)
-CPU_MIPS2:=mips32 24kc 34kc 4kec 74kc
-endif
-
-MAKE_FLAGS += \
-	OS=linux \
-	OSREL=$(LINUX_UNAME_VERSION) \
-	$(if $(findstring $(call qstrip,$(CONFIG_CPU_TYPE)),$(CPU_MIPS2)),ARCH="mips2",ARCH="$(ARCH)") \
-	CC_EXTRA_OPTS="$(TARGET_CFLAGS) $(TARGET_CPPFLAGS)" \
-	LD="$(TARGET_CC)" \
-	LD_EXTRA_OPTS="$(TARGET_LDFLAGS)" \
+# Upstream's standard group is the baseline for all selected modules.
+NATIVE_MAKE_FLAGS += \
+	CC=gcc LD=gcc \
+	PYTHON3=/usr/bin/python$(PYTHON3_VERSION) \
+	$(if $(CONFIG_PACKAGE_kamailio-mod-db-mysql),MYSQLCFG=/usr/bin/mariadb_config) \
 	LIBDIR=lib \
 	PREFIX=/usr \
-	cfg_prefix="$(PKG_INSTALL_DIR)" \
+	cfg_prefix=/work/destdir \
 	cfg_target=/etc/kamailio/ \
 	group_include="standard" \
-	include_modules="$$(INCL_MODULES) $(EXTRA_MODULES)" \
+	include_modules="$(strip $(INCL_MODULES))" \
 	quiet=verbose \
 	run_prefix=""
 
-MAKE_VARS += \
-	PYTHON3=python$(PYTHON3_VERSION)
+define Kamailio/Make
+	+$(NATIVE_PKG_RUN) $(if $(MAKE_JOBSERVER),--jobserver-auth="$(MAKE_JOBSERVER)") --script ' \
+		exec make $(NATIVE_MAKE_JOB_ARG) $(NATIVE_MAKE_FLAGS) \
+			CC_EXTRA_OPTS="$$$${CFLAGS:-} $$$${CPPFLAGS:-}" LD_EXTRA_OPTS="$$$${LDFLAGS:-}" $(1)'
+endef
 
 define Build/Prepare
 	$(call Build/Prepare/Default)
 	# Upstream adds "-funroll-loops" to compiler flags, which increases
 	# binary size significantly. Remove this flag.
 	$(SED) 's/[ ]*-funroll-loops//' $(PKG_BUILD_DIR)/src/Makefile.defs
-	# Also remove -march=arm... flags as they can clash with
-	# CONFIG_TARGET_OPTIMIZATION.
-	$(SED) 's/-march=armv[0-7a-z-]*[ ]*//' $(PKG_BUILD_DIR)/src/Makefile.defs
 endef
 
 define Build/Configure
 endef
 
 define Build/Compile
-	$(call Build/Compile/Default,cfg)
-	$(call Build/Compile/Default,all)
+	$(call Kamailio/Make,cfg)
+	$(call Kamailio/Make,all)
+endef
+
+define Build/Install
+	$(call Kamailio/Make,install)
 endef
 
 $(eval $(call BuildPackage,kamailio))
@@ -463,7 +470,7 @@ $(eval $(call BuildKamailioModule,acc_json,Accounting with records exported in J
 $(eval $(call BuildKamailioModule,alias_db,Database-backend aliases,,))
 $(eval $(call BuildKamailioModule,app_jsdt,Execute JavaScript scripts,,))
 $(eval $(call BuildKamailioModule,app_lua,Execute embedded Lua scripts,,+liblua))
-$(eval $(call BuildKamailioModule,app_python3,Python3 scripting interpreter,,+python3-light))
+$(eval $(call BuildKamailioModule,app_python3,Python3 scripting interpreter,,+python3))
 $(eval $(call BuildKamailioModule,app_ruby,Ruby scripting interpreter,,+libruby))
 $(eval $(call BuildKamailioModule,async,Asynchronous SIP handling functions,,+kamailio-mod-tm +kamailio-mod-tmx))
 $(eval $(call BuildKamailioModule,auth,Authentication Framework,,))

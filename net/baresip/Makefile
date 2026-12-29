@@ -19,9 +19,29 @@ PKG_LICENSE:=BSD-3-Clause
 PKG_LICENSE_FILES:=docs/COPYING
 PKG_MAINTAINER:=Jiri Slachta <jiri@slachta.eu>
 
-PKG_BUILD_DEPENDS:=glib2/host
 PKG_BUILD_PARALLEL:=1
 PKG_INSTALL:=1
+
+NATIVE_DEV_DEPENDS:=libre-dev PACKAGE_baresip-mod-pulse:libpulse-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-aac:fdk-aac-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-alsa:alsa-lib-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-avcodec:libffmpeg-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-avfilter:libffmpeg-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-ctrl_dbus:glib2-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-g722:libspandsp-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-gst:glib2-dev PACKAGE_baresip-mod-gst:gstreamer1-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-mqtt&&PACKAGE_libmosquitto-ssl:libmosquitto-ssl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-mqtt&&PACKAGE_libmosquitto-nossl:libmosquitto-nossl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-opus:libopus-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-opus_multistream:libopus-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-plc:libspandsp-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-portaudio:portaudio-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-snapshot:libpng-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-sndfile:libsndfile-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-swscale:libffmpeg-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-v4l2:libv4l-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-vp8:libvpx-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_baresip-mod-vp9:libvpx-dev
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk
@@ -103,6 +123,8 @@ baresip-mods:= \
 	vp9 \
 	vumeter
 
+PKG_CONFIG_DEPENDS+=$(addprefix CONFIG_PACKAGE_baresip-mod-,$(baresip-mods))
+
 empty:=
 space:= $(empty) $(empty)
 
@@ -111,14 +133,7 @@ MODULES+=$(foreach m,$(baresip-mods),$(if $(CONFIG_PACKAGE_baresip-mod-$(m)),$(m
 MODULES:=$(strip $(MODULES))
 MODULES:=$(subst $(space),;,$(MODULES))
 
-CMAKE_OPTIONS += -DMODULES="$(MODULES)" \
-		-DGST_INCLUDE_DIRS="$(STAGING_DIR)/usr/include/gstreamer-1.0" \
-		-DGL_INCLUDE_DIRS="$(STAGING_DIR)/usr/include/glib-2.0"
-
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr
-	$(CP) $(PKG_INSTALL_DIR)/usr/* $(1)/usr
-endef
+CMAKE_OPTIONS += -DMODULES="$(MODULES)" -DGLIB_INCLUDE_DIRS=/usr/lib/glib-2.0/include
 
 define Package/baresip/install
 	$(INSTALL_DIR) $(1)/usr/bin \
@@ -128,7 +143,7 @@ define Package/baresip/install
 			$(1)/etc/uci-defaults \
 			$(1)/etc/init.d
 	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/baresip $(1)/usr/bin
-	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/lib/libbaresip.so* $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libbaresip.so.* $(1)/usr/lib
 	$(INSTALL_DATA) \
 		$(PKG_INSTALL_DIR)/usr/lib/baresip/modules/{account,contact,ice,menu,stun,turn}.so \
 		$(1)/usr/lib/baresip/modules
@@ -192,6 +207,7 @@ $(eval $(call BuildPlugin,g722,G.722 audio codec,+libspandsp))
 $(eval $(call BuildPlugin,gst,Gstreamer 1.0 playbin pipeline,audio-support +glib2 +libgstreamer1))
 $(eval $(call BuildPlugin,httpd,HTTP webserver UI-module,))
 $(eval $(call BuildPlugin,httpreq,HTTP request module,))
+$(eval $(call BuildPlugin,in_band_dtmf,In-band DTMF,))
 $(eval $(call BuildPlugin,l16,16-bit linear codec,))
 $(eval $(call BuildPlugin,mixausrc,Mixes another audio source into audio stream,))
 $(eval $(call BuildPlugin,mixminus,Mixes N-1 audio streams for conferencing,))
@@ -205,7 +221,7 @@ $(eval $(call BuildPlugin,plc,Packet Loss Concealment,+libspandsp))
 $(eval $(call BuildPlugin,pcp,Port Control Protocol for Media NAT-traversal,))
 $(eval $(call BuildPlugin,portaudio,Portaudio audio driver,+portaudio))
 $(eval $(call BuildPlugin,presence,Presence module,))
-$(eval $(call BuildPlugin,pulse,Pulseaudio audio driver,PACKAGE_$(PKG_NAME)-mod-pulse:pulseaudio))
+$(eval $(call BuildPlugin,pulse,Pulseaudio audio driver,+libpulse PACKAGE_$(PKG_NAME)-mod-pulse:pulseaudio))
 $(eval $(call BuildPlugin,rtcpsummary,RTCP summary module,))
 $(eval $(call BuildPlugin,selfview,Video selfview module,))
 $(eval $(call BuildPlugin,serreg,Serial registration mode,))
@@ -222,3 +238,19 @@ $(eval $(call BuildPlugin,vidinfo,Video-info filter,))
 $(eval $(call BuildPlugin,vumeter,Display audio levels in console,))
 $(eval $(call BuildPlugin,vp8,VP8 video codec,+libvpx))
 $(eval $(call BuildPlugin,vp9,VP9 video codec,+libvpx))
+
+define Package/baresip-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=baresip development files
+  DEPENDS:=+baresip +libre-dev
+endef
+
+define Package/baresip-dev/install
+	$(INSTALL_DIR) $(1)/usr/{include,lib/pkgconfig}
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/baresip.h $(1)/usr/include/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libbaresip.so $(1)/usr/lib/
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/libbaresip.pc $(1)/usr/lib/pkgconfig/
+endef
+
+$(eval $(call BuildPackage,baresip-dev))

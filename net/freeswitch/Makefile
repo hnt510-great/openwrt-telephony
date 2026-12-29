@@ -18,8 +18,6 @@ PKG_CPE_ID:=cpe:/a:freeswitch:freeswitch
 
 PKG_BUILD_DIR:=$(BUILD_DIR)/freeswitch-$(PKG_VERSION).-release
 
-PKG_BUILD_DEPENDS:=perl/host
-
 PKG_FIXUP:=autoreconf
 
 PKG_BUILD_PARALLEL:=1
@@ -217,10 +215,48 @@ PKG_CONFIG_DEPENDS:= \
 	CONFIG_FS_WITH_PNG \
 	CONFIG_FS_WITH_SRTP \
 	CONFIG_FS_WITH_VPX \
-	CONFIG_LIBC \
 	CONFIG_PACKAGE_freeswitch-misc-perl-esl \
 	CONFIG_PACKAGE_freeswitch-misc-python3-esl \
-	CONFIG_SOFT_FLOAT
+	CONFIG_PACKAGE_freeswitch-misc-grammar
+
+NATIVE_TOOL_DEPENDS:=which PACKAGE_freeswitch-mod-erlang-event:erlang PACKAGE_freeswitch-misc-python3-esl:swig
+NATIVE_DEV_DEPENDS:=libcurl-dev libedit-dev libopenssl-dev libpcre2-dev libspandsp3-dev libspeex-dev libspeexdsp-dev \
+	libsqlite3-dev util-linux-dev sofia-sip-dev zlib-dev \
+	FS_WITH_FREETYPE:libfreetype-dev FS_WITH_ODBC:libodbc-dev FS_WITH_PNG:libpng-dev \
+	PACKAGE_freeswitch-misc-python3-esl:python3-dev PACKAGE_freeswitch-misc-perl-esl:perl-dev \
+	PACKAGE_freeswitch-misc-grammar:libsamplerate-dev PACKAGE_freeswitch-mod-dahdi-codec:dahdi-headers-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-alsa:alsa-lib-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-av:libffmpeg-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-cdr-pg-csv:libpq-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-cluechoo:libncurses-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-conference:openal-soft-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-enum:libldns-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-erlang-event:erlang-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-gsmopen:gsmlib-dev PACKAGE_freeswitch-mod-gsmopen:libctb-dev PACKAGE_freeswitch-mod-gsmopen:libjpeg-turbo-dev PACKAGE_freeswitch-mod-gsmopen:libtiff-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-hiredis:libhiredis-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-ldap:libopenldap-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-lua:liblua-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-mariadb:libmariadb-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-opus:libopus-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-opusfile:libopusenc-dev PACKAGE_freeswitch-mod-opusfile:libopusfile-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-perl:libdb47-dev PACKAGE_freeswitch-mod-perl:libgdbm-dev PACKAGE_freeswitch-mod-perl:perl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-pgsql:libpq-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-pocketsphinx:libsamplerate-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-portaudio:portaudio-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-portaudio-stream:portaudio-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-python3:python3-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-shout&&PACKAGE_libshout:libshout-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-shout&&PACKAGE_libshout-full:libshout-full-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-shout&&PACKAGE_libshout-nossl:libshout-nossl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-shout:lame-lib-dev PACKAGE_freeswitch-mod-shout:libmpg123-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-signalwire:signalwire-client-c-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-sndfile:libsndfile-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-snmp&&PACKAGE_libnetsnmp-ssl:libnetsnmp-ssl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-snmp&&PACKAGE_libnetsnmp-nossl:libnetsnmp-nossl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-spandsp:libjpeg-turbo-dev PACKAGE_freeswitch-mod-spandsp:liblzma-dev PACKAGE_freeswitch-mod-spandsp:libtiff-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-verto:libks-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-xml-ldap:libopenldap-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_freeswitch-mod-yaml:libyaml-dev
 
 include $(INCLUDE_DIR)/package.mk
 # iconv support
@@ -231,11 +267,7 @@ FS_PERL_FEED:=$(TOPDIR)/feeds/packages/lang/perl
 include $(TOPDIR)/feeds/packages/lang/python/python3-version.mk
 include $(FS_PERL_FEED)/perlver.mk
 
-PERL_SITELIB:=/usr/lib/perl$(PERL_MAJOR)/$(PERL_VERSION2)
-
-FS_PERL_LIBS:=$(shell grep "^libs=" \
-	$(FS_PERL_FEED)/files/base.config | \
-			sed "s/^libs=//;s/'//g")
+PERL_SITELIB:=/usr/lib/perl$(PERL_MAJOR)/$(PERL_VERSION)
 
 FS_PYTHON3_SITE_DIR:=$(FS_LIB_DIR)/python$(PYTHON3_VERSION)/site-packages
 
@@ -297,9 +329,6 @@ define Package/freeswitch/Default
   URL:=https://www.freeswitch.org
 endef
 
-# Note: shadow deps are a bit strange; you need to select shadow-utils
-# package first for shadow-su to be selected, even though the
-# shadow-utils package later becomes a no-op.
 define Package/freeswitch
 $(call Package/freeswitch/Default)
   TITLE:=Open source telephony platform, v$(PKG_VERSION)
@@ -308,8 +337,7 @@ $(call Package/freeswitch/Default)
   DEPENDS:= \
 	  $(ICONV_DEPENDS) \
 	  +libstdcpp \
-	  +!BUSYBOX_DEFAULT_SU:shadow-utils \
-	  +!BUSYBOX_DEFAULT_SU:shadow-su \
+	  +!BUSYBOX_DEFAULT_SU:shadow \
 	  +@OPENSSL_WITH_DEPRECATED \
 	  +FS_WITH_FREETYPE:libfreetype \
 	  +FS_WITH_ODBC:unixodbc \
@@ -382,11 +410,7 @@ endef
 define Package/freeswitch-misc-perl-esl
 $(call Package/freeswitch/Default)
   TITLE:=Perl ESL
-  DEPENDS:=freeswitch \
-	  +PACKAGE_freeswitch-misc-perl-esl:perlbase-autoloader \
-	  +PACKAGE_freeswitch-misc-perl-esl:perlbase-data \
-	  +PACKAGE_freeswitch-misc-perl-esl:perlbase-dynaloader \
-	  @PERL_THREADS
+  DEPENDS:=freeswitch +perl
 endef
 
 define Package/freeswitch-misc-perl-esl/description
@@ -414,7 +438,7 @@ endef
 define Package/freeswitch-misc-python3-esl
 $(call Package/freeswitch/Default)
   TITLE:=Python3 ESL
-  DEPENDS:=freeswitch +PACKAGE_freeswitch-misc-python3-esl:python3-light
+  DEPENDS:=freeswitch +python3
 endef
 
 define Package/freeswitch-misc-python3-esl/description
@@ -557,8 +581,8 @@ endef
 $$(eval $$(call BuildPackage,freeswitch-util-$(subst _,-,$(1))))
 endef
 
-CONFIGURE_ARGS+= \
-	--srcdir=$(PKG_BUILD_DIR) \
+NATIVE_CONFIGURE_ARGS+= \
+	--srcdir=/work/src \
 	--disable-dependency-tracking \
 	--disable-static \
 	--disable-system-xmlrpc-c \
@@ -577,20 +601,20 @@ CONFIGURE_ARGS+= \
 	$(call autoconf_bool,CONFIG_FS_WITH_SRTP,srtp) \
 	$(call autoconf_bool,CONFIG_FS_WITH_VPX,libvpx) \
 	$(if $(CONFIG_FS_WITH_FREETYPE),,--without-freetype) \
-	$(if $(CONFIG_FS_WITH_ODBC),--with-odbc-lib="$(STAGING_DIR)$(FS_LIB_DIR)") \
-	$(if $(CONFIG_FS_WITH_ODBC),--with-odbc="$(STAGING_DIR)/usr") \
+	$(if $(CONFIG_FS_WITH_ODBC),--with-odbc-lib="$(FS_LIB_DIR)") \
+	$(if $(CONFIG_FS_WITH_ODBC),--with-odbc="/usr") \
 	$(if $(CONFIG_FS_WITH_PNG),,--without-png)
 
 ifneq ($(CONFIG_PACKAGE_freeswitch-misc-python3-esl)$(CONFIG_PACKAGE_freeswitch-mod-python3),)
-CONFIGURE_ARGS+= \
-	--with-python3=$(STAGING_DIR_HOST)/bin/python3
+NATIVE_CONFIGURE_ARGS+= \
+	--with-python3=/usr/bin/python3
 else
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--with-python3=no
 endif
 
 ifeq ($(CONFIG_PACKAGE_freeswitch-mod-erlang-event),)
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--with-erlang=no
 endif
 
@@ -598,88 +622,8 @@ endif
 # support is now available via mod_pgsql. We still need to pass
 # '--without-pgsql', otherwise apr-util links to libpq and we still
 # would have the core link to it.
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--without-pgsql
-
-# Don't want host-php
-CONFIGURE_VARS+= \
-	ac_cv_have_php=no \
-	ac_cv_have_php_config=no \
-	ac_cv_prog_PHP=false \
-	ac_cv_prog_PHP_CONFIG=false
-
-# The autoconf variables in this block are OK for both musl and glibc
-CONFIGURE_VARS+= \
-	ac_cv_dev_urandom=yes \
-	ac_cv_file__dev_ptmx=yes \
-	ac_cv_file__dev_urandom=yes \
-	ac_cv_file_dbd_apr_dbd_mysql_c=no \
-	ac_cv_free_null=yes \
-	ac_cv_func_mmap_fixed_mapped=yes \
-	ac_cv_func_pthread_rwlock_init=yes \
-	ac_cv_func_sem_open=yes \
-	ac_cv_have_working_memmove=yes \
-	ac_cv_negative_eai=yes \
-	ac_cv_o_nonblock_inherited=no \
-	ac_cv_struct_rlimit=yes \
-	apr_cv_epoll=yes \
-	apr_cv_gai_addrconfig=yes \
-	apr_cv_mutex_recursive=yes \
-	apr_cv_process_shared_works=yes \
-	apr_cv_pthreads_lib=-lpthread \
-	apr_cv_tcp_nodelay_with_cork=yes \
-	apr_cv_type_rwlock_t=yes
-
-# fs_cli
-CONFIGURE_VARS+= \
-	disable_cc=yes
-
-# Regarding apr_cv_mutex_robust_shared=no see
-# http://www.openwall.com/lists/musl/2016/11/26/1
-ifeq ($(call qstrip,$(CONFIG_LIBC)),musl)
-CONFIGURE_VARS+= \
-	apr_cv_mutex_robust_shared=no \
-	ac_cv_strerror_r_rc_int=yes
-else
-CONFIGURE_VARS+= \
-	apr_cv_mutex_robust_shared=yes
-endif
-
-ifneq ($(CONFIG_PACKAGE_freeswitch-misc-perl-esl)$(CONFIG_PACKAGE_freeswitch-mod-perl),)
-CONFIGURE_VARS+= \
-	PERL="$(STAGING_DIR_HOSTPKG)/usr/bin/perl$(PERL_VERSION)" \
-	PERL_CFLAGS="-D_LARGEFILE_SOURCE $(if $(CONFIG_USE_MUSL),-D_LARGEFILE64_SOURCE) -D_FILE_OFFSET_BITS=64 -D_REENTRANT -D_GNU_SOURCE -I$(STAGING_DIR)$(PERL_SITELIB)/CORE" \
-	PERL_INC="-I$(STAGING_DIR)$(PERL_SITELIB)/CORE" \
-	PERL_LDFLAGS="-Wl,-rpath,$(PERL_SITELIB)/CORE -L$(STAGING_DIR)$(PERL_SITELIB)/CORE -lperl" \
-	PERL_LIBDIR="-L$(PERL_SITELIB)/CORE" \
-	PERL_LIBS="$(FS_PERL_LIBS) $(EXTRA_LIBDIRS:%=-L%) $(EXTRA_LIBS:%=-l%)" \
-	PERL_SITEDIR="$(PERL_SITELIB)"
-else
-CONFIGURE_VARS+= \
-	ac_cv_have_perl=no \
-	ac_cv_prog_PERL=false
-endif
-
-ifneq ($(CONFIG_PACKAGE_freeswitch-misc-python3-esl)$(CONFIG_PACKAGE_freeswitch-mod-python3),)
-CONFIGURE_VARS+= \
-	PYTHON3_CFLAGS="-I$(STAGING_DIR)/usr/include/python$(PYTHON3_VERSION)" \
-	PYTHON3_LDFLAGS="-lpython$(PYTHON3_VERSION)" \
-	PYTHON3_LIB="python$(PYTHON3_VERSION)" \
-	PYTHON3_LIBDIR="$(FS_LIB_DIR)" \
-	PYTHON3_SITE_DIR="$(FS_PYTHON3_SITE_DIR)"
-endif
-
-# mod_radius_cdr runs configure in libs/freeradius-client. Let
-# freeradius-client know /dev/urandom is available on target devices.
-MAKE_VARS+= \
-	ac_cv_dev_urandom=yes
-
-# Make sphinxbase use fixed point math when soft float support is
-# enabled on target devices.
-ifeq ($(CONFIG_SOFT_FLOAT),y)
-MAKE_VARS+= \
-	FS_USE_FIXED_POINT="--enable-fixed"
-endif
 
 # Some common URLs
 FS_LIBS_URL:=https://files.freeswitch.org/downloads/libs
@@ -710,7 +654,7 @@ $(eval $(call Download/files,zmq,$(FS_ZEROMQ_FILE),$(FS_ZEROMQ_URL),$(FS_ZEROMQ_
 endif
 
 ifneq ($(CONFIG_PACKAGE_freeswitch-mod-pocketsphinx)$(CONFIG_PACKAGE_freeswitch-misc-grammar),)
-TARGET_CFLAGS += -DPOCKETSPHINX_MAJOR_VERSION=5
+NATIVE_EXTRA_CFLAGS += -DPOCKETSPHINX_MAJOR_VERSION=5
 
 $(eval $(call Download/files,pocketsphinx,$(FS_POCKETSPHINX_FILE),$(FS_POCKETSPHINX_URL)/5prealpha,$(FS_POCKETSPHINX_HASH)))
 $(eval $(call Download/files,sphinxbase,$(FS_SPHINXBASE_FILE),$(FS_SPHINX_URL)/5prealpha,$(FS_SPHINXBASE_HASH)))
@@ -723,6 +667,8 @@ endif
 
 define Build/Prepare
 	$(call Build/Prepare/Default)
+	$(SED) 's/PyEval_CallObject(/PyObject_CallObject(/g' \
+		$(PKG_BUILD_DIR)/src/mod/languages/mod_python3/freeswitch_python.cpp
 
 	echo '#applications/mod_random' >> $(PKG_BUILD_DIR)/modules.conf
 	echo '#codecs/mod_yuv' >> $(PKG_BUILD_DIR)/modules.conf
@@ -735,20 +681,18 @@ define Build/Configure
 		$(if $(CONFIG_PACKAGE_freeswitch-mod-$(subst _,-,$(m))),
 		$(call Package/freeswitch/enable/plugin,mod_$(m))))
 
-# Some of the dependencies that necessitate below hacks are documented in
-# src/mod/Makefile.am.
-
-# Hack for misc-grammar - needs mod_pocketsphinx to provide grammar files
+# Additional build dependencies from src/mod/Makefile.am.
+# mod_pocketsphinx supplies the grammar files.
 ifneq ($(CONFIG_PACKAGE_freeswitch-misc-grammar),)
 	$(call Package/freeswitch/enable/plugin,mod_pocketsphinx)
 endif
 
-# Hack for mod_gsmopen - it has a build-time dep on mod_spandsp
+# mod_gsmopen requires mod_spandsp.
 ifneq ($(CONFIG_PACKAGE_freeswitch-mod-gsmopen),)
 	$(call Package/freeswitch/enable/plugin,mod_spandsp)
 endif
 
-# Hack for mod_ssml - it has a build-time dep on mod_rayo.
+# mod_ssml requires mod_rayo.
 ifneq ($(CONFIG_PACKAGE_freeswitch-mod-ssml),)
 	$(call Package/freeswitch/enable/plugin,mod_rayo)
 endif
@@ -775,33 +719,23 @@ endif
 	$(call Build/Compile/Default)
 
 ifneq ($(CONFIG_PACKAGE_freeswitch-misc-perl-esl),)
-	$(call Build/Compile/Default,-C $(PKG_BUILD_DIR)/libs/esl perlmod)
+	$(call Build/Compile/Default,-C /work/src/libs/esl perlmod)
 endif
 ifneq ($(CONFIG_PACKAGE_freeswitch-misc-python3-esl),)
-	$(call Build/Compile/Default,-C $(PKG_BUILD_DIR)/libs/esl py3mod)
+	$(NATIVE_PKG_RUN) --chdir /work/src/libs/esl/python3 -- \
+		swig -module ESL -python -c++ -DMULTIPLICITY -threads -I../src/include -o esl_wrap.cpp ../ESL.i
+	$(call Build/Compile/Default,-C /work/src/libs/esl py3mod)
 endif
 endef
 
 define Build/Install
 	$(call Build/Install/Default)
 ifneq ($(CONFIG_PACKAGE_freeswitch-misc-perl-esl),)
-	$(call Build/Compile/Default,-C $(PKG_BUILD_DIR)/libs/esl DESTDIR=$(PKG_INSTALL_DIR) perlmod-install)
+	$(call Build/Install/Default,-C /work/src/libs/esl perlmod-install)
 endif
 ifneq ($(CONFIG_PACKAGE_freeswitch-misc-python3-esl),)
-	$(call Build/Install/Default,-C $(PKG_BUILD_DIR)/libs/esl py3mod-install)
+	$(call Build/Install/Default,-C /work/src/libs/esl py3mod-install)
 endif
-endef
-
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)$(FS_INCLUDES_DIR) $(1)$(FS_LIB_DIR) \
-						$(1)$(FS_PKGCONFIG_DIR)
-	$(INSTALL_DATA) $(PKG_INSTALL_DIR)$(FS_INCLUDES_DIR)/*.h \
-						$(1)$(FS_INCLUDES_DIR)
-	$(INSTALL_DATA) \
-		$(PKG_INSTALL_DIR)$(FS_PKGCONFIG_DIR)/freeswitch.pc \
-						$(1)$(FS_PKGCONFIG_DIR)
-	$(CP) $(PKG_INSTALL_DIR)$(FS_LIB_DIR)/libfreeswitch.so* \
-						$(1)$(FS_LIB_DIR)
 endef
 
 $(eval $(call BuildPackage,freeswitch))
@@ -935,7 +869,7 @@ $(eval $(call Package/freeswitch/Module,odbc_cdr,ODBC CDR,ODBC Call Detail Recor
 $(eval $(call Package/freeswitch/Module,opus,Opus,Opus codec support.,+libopus))
 $(eval $(call Package/freeswitch/Module,opusfile,Opus file,Read and Write OGG/Opus files.,+libopusenc +libopusfile))
 $(eval $(call Package/freeswitch/Module,oreka,Oreka,This module provides media recording with the Oreka cross-platform\naudio stream recording and retrieval system.,))
-$(eval $(call Package/freeswitch/Module,perl,Perl,This package contains mod_perl for FreeSWITCH.,+libdb47 +libgdbm +perlbase-essential @PERL_THREADS))
+$(eval $(call Package/freeswitch/Module,perl,Perl,This package contains mod_perl for FreeSWITCH.,+libdb47 +libgdbm +perl))
 $(eval $(call Package/freeswitch/Module,pgsql,PostgreSQL,Adds PostgreSQL support.,+libpq))
 $(eval $(call Package/freeswitch/Module,png,PNG,Allows playback of video using PNG files.,@FS_WITH_PNG))
 $(eval $(call Package/freeswitch/Module,pocketsphinx,Pocketsphinx,This module allows speech recognition. You might want to install\nfreeswitch-misc-grammar as well.,+libsamplerate)) # When libsamplerate is found it'll be linked against, there is no switch to turn it off
@@ -943,7 +877,7 @@ $(eval $(call Package/freeswitch/Module,portaudio,Portaudio,Voice through a loca
 $(eval $(call Package/freeswitch/Module,portaudio_stream,Portaudio streaming,Stream from an external audio source for Music on Hold.,+portaudio))
 $(eval $(call Package/freeswitch/Module,posix_timer,POSIX timer,Add POSIX timer support.,))
 $(eval $(call Package/freeswitch/Module,prefix,Prefix match,This module provides a data store with fast lookups by the longest\nprefix match rule.,))
-$(eval $(call Package/freeswitch/Module,python3,Python3,Python3 support module.,+python3-light))
+$(eval $(call Package/freeswitch/Module,python3,Python3,Python3 support module.,+python3))
 $(eval $(call Package/freeswitch/Module,radius_cdr,Radius CDR,Radius Call Detail Record handler.,))
 $(eval $(call Package/freeswitch/Module,random,Entropy,This module extracts entropy from FreeSWITCH and feeds it into\n/dev/random.,))
 $(eval $(call Package/freeswitch/Module,raven,Raven logging,Adds support for logging to Raven instances.,))
@@ -1020,3 +954,24 @@ $(eval $(call Package/freeswitch/Util,fs_ivrd,IVR daemon,The FreeSWITCH IVR daem
 $(eval $(call Package/freeswitch/Util,fs_tts,TTS to sound file,Use TTS to generate a sound file.,,n))
 $(eval $(call Package/freeswitch/Util,gentls_cert,TLS certificate,Can be used to create TLS certificates and setup CAs.,+openssl-util,y))
 $(eval $(call Package/freeswitch/Util,tone2wav,Sound file generation,Generates a sound file from a teletone script. The output can be in\nany format that is supported by libsndfile.,+freeswitch-mod-sndfile,n))
+
+define Package/freeswitch-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=freeswitch development files
+  DEPENDS:=+freeswitch +libspandsp3-dev +sofia-sip-dev +libpcre2-dev
+endef
+
+define Package/freeswitch-dev/install
+	$(INSTALL_DIR) $(1)$(FS_INCLUDES_DIR) $(1)$(FS_LIB_DIR) \
+						$(1)$(FS_PKGCONFIG_DIR)
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)$(FS_INCLUDES_DIR)/*.h \
+						$(1)$(FS_INCLUDES_DIR)
+	$(INSTALL_DATA) \
+		$(PKG_INSTALL_DIR)$(FS_PKGCONFIG_DIR)/freeswitch.pc \
+						$(1)$(FS_PKGCONFIG_DIR)
+	$(CP) $(PKG_INSTALL_DIR)$(FS_LIB_DIR)/libfreeswitch.so \
+						$(1)$(FS_LIB_DIR)
+endef
+
+$(eval $(call BuildPackage,freeswitch-dev))

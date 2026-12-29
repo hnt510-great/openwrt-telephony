@@ -23,6 +23,8 @@ PKG_LICENSE:=LGPL-2.1 GPL-2.0
 PKG_LICENSE_FILES:=COPYING
 PKG_MAINTAINER:=Jiri Slachta <jiri@slachta.eu>
 
+NATIVE_DEV_DEPENDS:=libtiff-dev
+
 include $(INCLUDE_DIR)/package.mk
 
 define Package/libspandsp
@@ -33,9 +35,23 @@ define Package/libspandsp
   DEPENDS:=+libtiff
 endef
 
-define Build/InstallDev
+define Package/libspandsp/install
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libspandsp* $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libspandsp.so.* $(1)/usr/lib/
+endef
+
+$(eval $(call BuildPackage,libspandsp))
+
+define Package/libspandsp-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=libspandsp development files
+  DEPENDS:=+libspandsp +libtiff-dev
+endef
+
+define Package/libspandsp-dev/install
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libspandsp.so $(1)/usr/lib/
 
 	$(INSTALL_DIR) $(1)/usr/include
 	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/spandsp.h $(1)/usr/include/
@@ -50,9 +66,4 @@ define Build/InstallDev
 	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/spandsp.pc $(1)/usr/lib/pkgconfig/
 endef
 
-define Package/libspandsp/install
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libspandsp*so* $(1)/usr/lib/
-endef
-
-$(eval $(call BuildPackage,libspandsp))
+$(eval $(call BuildPackage,libspandsp-dev))

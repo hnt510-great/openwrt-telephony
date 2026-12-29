@@ -28,6 +28,8 @@ PKG_LICENSE_FILES:=copyright
 
 PKG_MAINTAINER:=
 
+NATIVE_DEV_DEPENDS:=libopenssl-dev util-linux-dev
+
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk
 
@@ -41,21 +43,7 @@ define Package/libks
   DEPENDS:=+libopenssl +libuuid
 endef
 
-# Otherwise OpenWrt's CPPFLAGS are ignored
-TARGET_CFLAGS += $(TARGET_CPPFLAGS)
-TARGET_LDFLAGS += -Wl,--as-needed
-
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/include/libks2/libks/cmake
-	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/libks2/libks/*.h \
-		$(1)/usr/include/libks2/libks
-	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
-	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/libks2/libks/cmake/* \
-		$(1)/usr/include/libks2/libks/cmake
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libks2.so* $(1)/usr/lib
-	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/libks2.pc \
-		$(1)/usr/lib/pkgconfig
-endef
+NATIVE_EXTRA_LDFLAGS += -Wl,--as-needed
 
 define Package/libks/install
 	$(INSTALL_DIR) $(1)/usr/lib
@@ -63,3 +51,24 @@ define Package/libks/install
 endef
 
 $(eval $(call BuildPackage,libks))
+
+define Package/libks-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=libks development files
+  DEPENDS:=+libks +libopenssl-dev +util-linux-dev
+endef
+
+define Package/libks-dev/install
+	$(INSTALL_DIR) $(1)/usr/include/libks2/libks/cmake
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/libks2/libks/*.h \
+		$(1)/usr/include/libks2/libks
+	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/libks2/libks/cmake/* \
+		$(1)/usr/include/libks2/libks/cmake
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libks2.so $(1)/usr/lib
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/libks2.pc \
+		$(1)/usr/lib/pkgconfig
+endef
+
+$(eval $(call BuildPackage,libks-dev))

@@ -22,7 +22,7 @@ PKG_LICENSE:=LGPL-2.1-or-later GPL-2.0-or-later
 PKG_LICENSE_FILES:=COPYING
 PKG_MAINTAINER:=Jiri Slachta <jiri@slachta.eu>
 
-PKG_BUILD_DEPENDS:=tiff/host
+NATIVE_DEV_DEPENDS:=libjpeg-turbo-dev libtiff-dev
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -36,21 +36,32 @@ define Package/libspandsp3
   ABI_VERSION:=3
 endef
 
-CONFIGURE_VARS += \
-	CC_FOR_BUILD="$(HOSTCC)" \
-	CPPFLAGS_FOR_BUILD="$(HOST_CPPFLAGS)"
-
 # Use fixed point math when soft float support is enabled for target devices.
 ifeq ($(CONFIG_SOFT_FLOAT),y)
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--enable-fixed-point
 endif
 
-define Build/InstallDev
+define Package/libspandsp3/install
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libspandsp.so.$(ABI_VERSION)* \
+		$(1)/usr/lib
+endef
+
+$(eval $(call BuildPackage,libspandsp3))
+
+define Package/libspandsp3-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=libspandsp3 development files
+  DEPENDS:=+libspandsp3 +libjpeg-turbo-dev +libtiff-dev
+endef
+
+define Package/libspandsp3-dev/install
 	$(INSTALL_DIR) \
 		$(1)/usr/lib/spandsp3/{include/spandsp/private,lib}
 
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libspandsp* \
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libspandsp.so* \
 		$(1)/usr/lib/spandsp3/lib
 
 	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/spandsp.h \
@@ -67,10 +78,4 @@ define Build/InstallDev
 		$(1)/usr/lib/pkgconfig/spandsp3.pc
 endef
 
-define Package/libspandsp3/install
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libspandsp.so.$(ABI_VERSION)* \
-		$(1)/usr/lib
-endef
-
-$(eval $(call BuildPackage,libspandsp3))
+$(eval $(call BuildPackage,libspandsp3-dev))

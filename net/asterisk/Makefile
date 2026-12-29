@@ -16,8 +16,6 @@ PKG_SOURCE:=asterisk-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://downloads.asterisk.org/pub/telephony/asterisk/releases
 PKG_HASH:=dfba245e993d500a4a04a7e859e5e60d9623e769b403919254a140ec1d52aa71
 
-PKG_BUILD_DEPENDS:=libxml2/host
-
 PKG_LICENSE:=GPL-2.0
 PKG_LICENSE_FILES:=COPYING LICENSE
 PKG_MAINTAINER:=Jiri Slachta <jiri@slachta.eu>
@@ -335,8 +333,39 @@ PKG_CONFIG_DEPENDS:= \
 	CONFIG_ASTERISK_LIBXSLT_SUPPORT \
 	CONFIG_ASTERISK_LOW_MEMORY
 
+NATIVE_TOOL_DEPENDS:=libxml2-utils PACKAGE_asterisk-res-stir-shaken:curl
+NATIVE_DEV_DEPENDS:=jansson-dev libcap-dev libedit-dev libopenssl-dev libsqlite3-dev util-linux-dev libxml2-dev zlib-dev \
+	ASTERISK_LIBXSLT_SUPPORT:libxslt-dev PACKAGE_asterisk-util-smsq:libpopt-dev PACKAGE_asterisk-chan-dahdi:dahdi-headers-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-app-voicemail-odbc:libodbc-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-chan-console:portaudio-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-chan-dahdi:dahdi-tools-libtonezone-dev PACKAGE_asterisk-chan-dahdi:libpri-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-chan-mobile:bluez-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-codec-speex:libspeex-dev PACKAGE_asterisk-codec-speex:libspeexdsp-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-curl:libcurl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-format-ogg-speex:libogg-dev PACKAGE_asterisk-format-ogg-speex:libspeex-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-format-ogg-vorbis:libvorbis-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-func-speex:libspeex-dev PACKAGE_asterisk-func-speex:libspeexdsp-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-odbc:libodbc-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-pbx-lua:liblua-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-pgsql:libpq-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-pjsip:pjproject-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-calendar-caldav:libical-dev PACKAGE_asterisk-res-calendar-caldav:libneon-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-calendar-ews:libneon-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-calendar-exchange:libical-dev PACKAGE_asterisk-res-calendar-exchange:libiksemel-dev PACKAGE_asterisk-res-calendar-exchange:libneon-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-calendar-icalendar:libical-dev PACKAGE_asterisk-res-calendar-icalendar:libneon-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-config-ldap:libopenldap-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-config-mysql:libmariadb-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-fax-spandsp:libspandsp-dev PACKAGE_asterisk-res-fax-spandsp:libtiff-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-pjproject:pjproject-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-prometheus:pjproject-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-resolver-unbound:libunbound-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-rtp-asterisk:pjproject-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-snmp&&PACKAGE_libnetsnmp-ssl:libnetsnmp-ssl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-snmp&&PACKAGE_libnetsnmp-nossl:libnetsnmp-nossl-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-srtp:libsrtp2-dev
+NATIVE_DEV_DEPENDS+=PACKAGE_asterisk-res-xmpp:libiksemel-dev PACKAGE_asterisk-res-xmpp:libopenssl-dev
+
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/host-build.mk
 # Needed for res-config-mysql and func-iconv to find iconv
 include $(INCLUDE_DIR)/nls.mk
 
@@ -542,146 +571,138 @@ define Package/$(PKG_NAME)-sounds/install
 	rm -f $(1)/usr/share/asterisk/sounds/vm-*
 endef
 
-ifeq ($(call qstrip,$(CONFIG_LIBC)),musl)
-  CONFIGURE_ARGS+= \
-	--enable-permanent-dlopen
+# 23.2.2's STIR/SHAKEN module uses the upstream-pinned libjwt 1.x API.
+ifneq ($(CONFIG_PACKAGE_asterisk-res-stir-shaken),)
+AST_LIBJWT:=libjwt-1.15.3.tar.gz
+define Download/libjwt
+  FILE:=$(AST_LIBJWT)
+  URL:=https://raw.githubusercontent.com/asterisk/third-party/master/libjwt/1.15.3
+  HASH:=6775095bcd417d375faddc1f17cdd7706ad8aa9b9b02404990c4b0ee218ee379
+endef
+$(eval $(call Download,libjwt))
+NATIVE_CONFIGURE_ARGS+=--with-externals-cache=/work/src/externals
 endif
 
 ifneq ($(CONFIG_PACKAGE_$(PKG_NAME)-chan-dahdi),)
-  CONFIGURE_ARGS+= \
-	--with-dahdi="$(STAGING_DIR)/usr" \
-	--with-pri="$(STAGING_DIR)/usr" \
-	--with-tonezone="$(STAGING_DIR)/usr"
+  NATIVE_CONFIGURE_ARGS+= \
+	--with-dahdi \
+	--with-pri \
+	--with-tonezone
 else
-  CONFIGURE_ARGS+= \
+  NATIVE_CONFIGURE_ARGS+= \
 	--without-dahdi \
 	--without-pri \
 	--without-tonezone
 endif
 
-# Pass CPPFLAGS in the CFLAGS as otherwise the build system will
-# ignore them.
-TARGET_CFLAGS+=$(TARGET_CPPFLAGS)
-
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--disable-xmldoc \
 	--without-execinfo \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-chan-mobile),--with-bluetooth="$(STAGING_DIR)/usr",--without-bluetooth) \
-	--with-cap="$(STAGING_DIR)/usr" \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-curl),--with-libcurl="$(STAGING_DIR)/usr") \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-chan-mobile),--with-bluetooth,--without-bluetooth) \
+	--with-cap \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-curl),--with-libcurl) \
 	--with-gsm=internal \
 	--without-gtk2 \
 	--with-ilbc=internal \
 	--without-pjproject-bundled \
-	--with-libedit="$(STAGING_DIR)/usr" \
+	--with-libedit \
 	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-res-stir-shaken),--with-libjwt-bundled=yes,--with-libjwt-bundled=no) \
 	--with-libxml2 \
 	$(if $(CONFIG_ASTERISK_LIBXSLT_SUPPORT),--with-libxslt,--without-libxslt) \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-res-snmp),--with-netsnmp="$(STAGING_DIR)/usr",--without-netsnmp) \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-res-snmp),--with-netsnmp,--without-netsnmp) \
 	--without-newt \
 	--without-osptk \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-pbx-lua),--with-lua="$(STAGING_DIR)/usr",--without-lua) \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-pgsql),--with-postgres="$(STAGING_DIR)/usr",--without-postgres) \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-util-smsq),--with-popt="$(STAGING_DIR)/usr",--without-popt) \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-chan-console),--with-portaudio="$(STAGING_DIR)/usr",--without-portaudio) \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-pbx-lua),--with-lua,--without-lua) \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-pgsql),--with-postgres,--without-postgres) \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-util-smsq),--with-popt,--without-popt) \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-chan-console),--with-portaudio,--without-portaudio) \
 	--without-radius \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-res-fax-spandsp),--with-spandsp="$(STAGING_DIR)/usr",--without-spandsp) \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-res-fax-spandsp),--with-spandsp,--without-spandsp) \
 	--without-sdl \
-	--with-sqlite3="$(STAGING_DIR)/usr" \
+	--with-sqlite3 \
 	--without-tds \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-res-resolver-unbound),--with-unbound="$(STAGING_DIR)/usr",--without-unbound) \
-	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-format-ogg-vorbis),--with-vorbis="$(STAGING_DIR)/usr",--without-vorbis) \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-res-resolver-unbound),--with-unbound,--without-unbound) \
+	$(if $(CONFIG_PACKAGE_$(PKG_NAME)-format-ogg-vorbis),--with-vorbis,--without-vorbis) \
 	--without-imap \
 	--without-uriparser \
-	--with-z="$(STAGING_DIR)/usr"
+	--with-z
 
 ifeq ($(CONFIG_PACKAGE_$(PKG_NAME)-codec-speex)$(CONFIG_PACKAGE_$(PKG_NAME)-format-ogg-speex)$(CONFIG_PACKAGE_$(PKG_NAME)-func-speex),)
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--without-speex
 else
-CONFIGURE_ARGS+= \
-	--with-speex="$(STAGING_DIR)/usr"
+NATIVE_CONFIGURE_ARGS+= \
+	--with-speex
 endif
 
 ifeq ($(CONFIG_PACKAGE_$(PKG_NAME)-codec-speex)$(CONFIG_PACKAGE_$(PKG_NAME)-func-speex),)
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--without-speexdsp
 else
-CONFIGURE_ARGS+= \
-	--with-speexdsp="$(STAGING_DIR)/usr"
+NATIVE_CONFIGURE_ARGS+= \
+	--with-speexdsp
 endif
 
 ifeq ($(CONFIG_PACKAGE_$(PKG_NAME)-format-ogg-speex)$(CONFIG_PACKAGE_$(PKG_NAME)-format-ogg-vorbis),)
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--without-ogg
 else
-CONFIGURE_ARGS+= \
-	--with-ogg="$(STAGING_DIR)/usr"
+NATIVE_CONFIGURE_ARGS+= \
+	--with-ogg
 endif
 
 ifeq ($(CONFIG_PACKAGE_$(PKG_NAME)-res-srtp),)
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--without-srtp
 else
-CONFIGURE_ARGS+= \
-	--with-srtp="$(STAGING_DIR)/usr"
+NATIVE_CONFIGURE_ARGS+= \
+	--with-srtp
 endif
 
-ifeq ($(CONFIG_PACKAGE_$(PKG_NAME)-pjsip)$(CONFIG_PACKAGE_$(PKG_NAME)-res-pjproject)$(CONFIG_PACKAGE_$(PKG_NAME)-res-rtp-asterisk),)
-CONFIGURE_ARGS+= \
+ifeq ($(CONFIG_PACKAGE_$(PKG_NAME)-pjsip)$(CONFIG_PACKAGE_$(PKG_NAME)-res-pjproject)$(CONFIG_PACKAGE_$(PKG_NAME)-res-rtp-asterisk)$(CONFIG_PACKAGE_$(PKG_NAME)-res-prometheus),)
+NATIVE_CONFIGURE_ARGS+= \
 	--without-pjproject
 else
-CONFIGURE_ARGS+= \
-	--with-pjproject="$(STAGING_DIR)/usr"
+NATIVE_CONFIGURE_ARGS+= \
+	--with-pjproject
 endif
 
 # res-calendar-ews requires both neon and neon29 detection
 ifeq ($(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-caldav)$(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-ews)$(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-exchange)$(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-icalendar),)
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--without-neon
 endif
 
 ifeq ($(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-caldav)$(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-exchange)$(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-icalendar),)
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--without-ical
 else
-CONFIGURE_ARGS+= \
-	--with-ical="$(STAGING_DIR)/usr"
+NATIVE_CONFIGURE_ARGS+= \
+	--with-ical
 endif
 
 ifeq ($(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-ews),)
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--without-neon29
 endif
 
 ifeq ($(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-exchange)$(CONFIG_PACKAGE_$(PKG_NAME)-res-xmpp),)
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--without-iksemel
 else
-CONFIGURE_ARGS+= \
-	--with-iksemel="$(STAGING_DIR)/usr"
+NATIVE_CONFIGURE_ARGS+= \
+	--with-iksemel
 endif
 
-ifneq ($(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-caldav)$(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-ews)$(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-exchange)$(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-icalendar),)
-CONFIGURE_VARS += \
-	ac_cv_path_CONFIG_NEON=$(STAGING_DIR)/usr/bin/neon-config
-endif
-
-ifneq ($(CONFIG_PACKAGE_$(PKG_NAME)-res-calendar-ews),)
-CONFIGURE_VARS += \
-	ac_cv_path_CONFIG_NEON29=$(STAGING_DIR)/usr/bin/neon-config
-endif
-
-MAKE_FLAGS+= \
-	ASTDATADIR="/usr/share/asterisk" \
-	DESTDIR="$(PKG_INSTALL_DIR)"
+NATIVE_MAKE_FLAGS+=ASTDATADIR=/usr/share/asterisk
+NATIVE_MAKE_INSTALL_FLAGS+=$(NATIVE_MAKE_FLAGS)
 
 # show full gcc arguments instead of [CC] and [LD]
-MAKE_FLAGS+= \
+NATIVE_MAKE_FLAGS+= \
 	NOISY_BUILD="yes"
 
 # don't let asterisk mess with build flags
-MAKE_FLAGS+= \
+NATIVE_MAKE_FLAGS+= \
 	AST_FORTIFY_SOURCE="" \
 	DEBUG="" \
 	OPTIMIZE=""
@@ -690,66 +711,33 @@ AST_MENUSELECT_OPTS = \
 	--without-newt \
 	--without-curses
 
-define Build/menuselect
-	CC="$(HOSTCC)" \
-	CFLAGS="$(HOST_CFLAGS)" \
-	LDFLAGS="$(HOST_LDFLAGS) -Wl,-rpath,$(STAGING_DIR_HOSTPKG)/lib" \
-	$(MAKE) -C "$(PKG_BUILD_DIR)/menuselect"
+define Build/Prepare
+	$(call Build/Prepare/Default)
+	$(SED) 's/\[mysql_config\]/[mariadb_config]/' $(PKG_BUILD_DIR)/configure.ac
 endef
 
 define Build/Configure
-	cd $(PKG_BUILD_DIR); \
-		./bootstrap.sh
+ifneq ($(CONFIG_PACKAGE_asterisk-res-stir-shaken),)
+	$(INSTALL_DIR) $(PKG_BUILD_DIR)/externals
+	$(CP) $(DL_DIR)/$(AST_LIBJWT) $(PKG_BUILD_DIR)/externals/
+endif
+	$(NATIVE_PKG_RUN) -- ./bootstrap.sh
 	$(call Build/Configure/Default)
-	cd $(PKG_BUILD_DIR)/menuselect; \
-		CC="$(HOSTCC)" \
-		CFLAGS="$(HOST_CFLAGS)" \
-		CONFIG_SITE= \
-		LDFLAGS="$(HOST_LDFLAGS) -Wl,-rpath,$(STAGING_DIR_HOSTPKG)/lib" \
-		./configure \
-		$(HOST_CONFIGURE_ARGS) \
-		$(AST_MENUSELECT_OPTS)
+	$(NATIVE_PKG_RUN) --chdir /work/src/menuselect -- ./configure --prefix=/usr $(AST_MENUSELECT_OPTS)
 endef
 
 define Build/Compile
-	$(call Build/menuselect)
-	$(call Build/Compile/Default,menuselect-tree)
-
-	cd "$(PKG_BUILD_DIR)" && MENUSELECT_ARGS= && \
-		for cat in $(MENUSELECT_CATEGORIES); do \
-			MENUSELECT_ARGS="$$$$MENUSELECT_ARGS --disable-category $$$$cat"; \
-		done; \
-		./menuselect/menuselect \
-			$$$$MENUSELECT_ARGS \
-			menuselect.makeopts
-	cd "$(PKG_BUILD_DIR)" && MENUSELECT_ARGS= && \
-		for item in $(AST_EMB_MODULES) $$(AST_ENABLE); do \
-			MENUSELECT_ARGS="$$$$MENUSELECT_ARGS --enable $$$$item"; \
-		done; \
-		./menuselect/menuselect \
-			$$$$MENUSELECT_ARGS \
-			menuselect.makeopts
-	cd "$(PKG_BUILD_DIR)" && \
-		./menuselect/menuselect \
-			--disable BUILD_NATIVE \
-			$(if $(CONFIG_ASTERISK_LOW_MEMORY),--enable LOW_MEMORY) \
-			menuselect.makeopts
-
-	# When changing anything in MENUSELECT_CFLAGS the file ".lastclean"
-	# gets deleted. E.g. when compiling on x86 for x86 "--disable
-	# BUILD_NATIVE" changes MENUSELECT_CFLAGS and the file gets removed.
-	# But that will result in a rebuild attempt of menuselect which will
-	# likely fail. Prevent that by recreating ".lastclean" and menuselect.
-	$(call Build/Compile/Default,.lastclean)
-	$(call Build/menuselect)
-
-	$(call Build/Compile/Default,all install install-headers samples)
+	$(call Build/Compile/Default,menuselect.makeopts)
+	$(NATIVE_PKG_RUN) -- ./menuselect/menuselect \
+		$(foreach cat,$(MENUSELECT_CATEGORIES),--disable-category $(cat)) menuselect.makeopts
+	$(NATIVE_PKG_RUN) -- ./menuselect/menuselect \
+		$$(foreach item,$(AST_EMB_MODULES) $$(AST_ENABLE),--enable $$(item)) \
+		--disable BUILD_NATIVE $(if $(CONFIG_ASTERISK_LOW_MEMORY),--enable LOW_MEMORY) menuselect.makeopts
+	$(call Build/Compile/Default,all)
 endef
 
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/include/asterisk
-	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/asterisk/*.h $(1)/usr/include/asterisk/
-	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/asterisk.h $(1)/usr/include/
+define Build/Install
+	$(call Build/Install/Default,install install-headers samples)
 endef
 
 $(eval $(call BuildPackage,$(PKG_NAME)))
@@ -1042,7 +1030,7 @@ $(eval $(call BuildAsteriskModule,res-stasis-playback,Stasis application playbac
 $(eval $(call BuildAsteriskModule,res-stasis-recording,Stasis application recording,Stasis application recording support.,+$(PKG_NAME)-res-stasis,,res_stasis_recording,,))
 $(eval $(call BuildAsteriskModule,res-stasis-snoop,Stasis application snoop,Stasis application snoop support.,+$(PKG_NAME)-res-stasis-recording,,res_stasis_snoop,,))
 $(eval $(call BuildAsteriskModule,res-statsd,statsd client,Statsd client support.,,statsd.conf,res_statsd,,))
-$(eval $(call BuildAsteriskModule,res-stir-shaken,STIR/SHAKEN resource module,STIR/SHAKEN resource module.,+$(PKG_NAME)-curl +libjwt,stir_shaken.conf,res_stir_shaken,,))
+$(eval $(call BuildAsteriskModule,res-stir-shaken,STIR/SHAKEN resource module,STIR/SHAKEN resource module.,+$(PKG_NAME)-curl,stir_shaken.conf,res_stir_shaken,,))
 $(eval $(call BuildAsteriskModule,res-stun-monitor,STUN monitoring,STUN network monitor.,,res_stun_monitor.conf,res_stun_monitor,,))
 $(eval $(call BuildAsteriskModule,res-timing-dahdi,DAHDI Timing Interface,DAHDI timing interface.,+$(PKG_NAME)-chan-dahdi,,res_timing_dahdi,,))
 $(eval $(call BuildAsteriskModule,res-timing-pthread,pthread Timing Interface,pthread timing interface.,,,res_timing_pthread,,))
@@ -1067,3 +1055,18 @@ $(eval $(call BuildAsteriskUtil,check_expr2,Expression checker [newer version].,
 $(eval $(call BuildAsteriskUtil,smsq,Send messages from command line.,+libpopt,))
 $(eval $(call BuildAsteriskUtil,stereorize,Merge two mono WAV-files to one stereo WAV-file.,,))
 $(eval $(call BuildAsteriskUtil,streamplayer,A utility for reading from a raw TCP stream [MOH source].,,))
+
+define Package/asterisk-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=asterisk development files
+  DEPENDS:=+asterisk +jansson-dev +libxml2-dev
+endef
+
+define Package/asterisk-dev/install
+	$(INSTALL_DIR) $(1)/usr/include/asterisk
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/asterisk/*.h $(1)/usr/include/asterisk/
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/asterisk.h $(1)/usr/include/
+endef
+
+$(eval $(call BuildPackage,asterisk-dev))

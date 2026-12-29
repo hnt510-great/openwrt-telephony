@@ -28,6 +28,9 @@ PKG_CONFIG_DEPENDS+= \
 	CONFIG_COTURN_ENABLE_REDIS \
 	CONFIG_COTURN_ENABLE_SQLITE
 
+NATIVE_DEV_DEPENDS:=libevent2-dev libopenssl-dev COTURN_ENABLE_MYSQL:libmariadb-dev COTURN_ENABLE_POSTGRESQL:libpq-dev \
+	COTURN_ENABLE_REDIS:libhiredis-dev COTURN_ENABLE_SQLITE:libsqlite3-dev
+
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/nls.mk
 
@@ -119,14 +122,13 @@ ifneq ($(CONFIG_COTURN_ENABLE_REDIS),)
 endif
 endef
 
-CONFIGURE_ARGS+= \
+NATIVE_CONFIGURE_ARGS+= \
 	--disable-rpath \
 	--schemadir=/usr/share/coturn \
 	--turndbdir=/etc/turnserver
 
-CONFIGURE_VARS+= \
-	ARCHIVERCMD="$(TARGET_AR) -r" \
-	LIBEV_OK=1 \
+NATIVE_EXTRA_ENV+= \
+	ARCHIVERCMD="ar -r" \
 	TURN_NO_PROMETHEUS=1 \
 	TURN_NO_SCTP=1 \
 	TURN_NO_SYSTEMD=1 \
@@ -135,8 +137,5 @@ CONFIGURE_VARS+= \
 	$(if $(CONFIG_COTURN_ENABLE_POSTGRESQL),,TURN_NO_PQ=1) \
 	$(if $(CONFIG_COTURN_ENABLE_REDIS),,TURN_NO_HIREDIS=1) \
 	$(if $(CONFIG_COTURN_ENABLE_SQLITE),,TURN_NO_SQLITE=1)
-
-define Build/InstallDev
-endef
 
 $(eval $(call BuildPackage,coturn))

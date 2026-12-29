@@ -23,6 +23,8 @@ PKG_LICENSE_FILES:=copyright
 
 PKG_MAINTAINER:=
 
+NATIVE_DEV_DEPENDS:=libks-dev libopenssl-dev
+
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk
 
@@ -36,26 +38,13 @@ define Package/signalwire-client-c
   DEPENDS:=+libks +libopenssl
 endef
 
-# Otherwise OpenWrt's CPPFLAGS are ignored
-TARGET_CFLAGS += $(TARGET_CPPFLAGS)
-TARGET_LDFLAGS += -Wl,--as-needed
+NATIVE_EXTRA_LDFLAGS += -Wl,--as-needed
 
 define Package/signalwire-client-c/install/headers
 	$(INSTALL_DIR) $(1)/usr/include/signalwire-client-c2/signalwire-client-c/$(2)
 	$(INSTALL_DATA) \
 		$(PKG_INSTALL_DIR)/usr/include/signalwire-client-c2/signalwire-client-c/$(2)/*.h \
 				$(1)/usr/include/signalwire-client-c2/signalwire-client-c/$(2)
-endef
-
-define Build/InstallDev
-	$(foreach s,./ JSON blade signalwire transport,$(call Package/signalwire-client-c/install/headers,$(1),$(s));)
-	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig \
-		$(1)/usr/include/signalwire-client-c2/signalwire-client-c/cmake
-	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/signalwire-client-c2/signalwire-client-c/cmake/* \
-		$(1)/usr/include/signalwire-client-c2/signalwire-client-c/cmake
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libsignalwire_client2.so* $(1)/usr/lib
-	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/signalwire_client2.pc \
-		$(1)/usr/lib/pkgconfig
 endef
 
 define Package/signalwire-client-c/install
@@ -65,3 +54,23 @@ define Package/signalwire-client-c/install
 endef
 
 $(eval $(call BuildPackage,signalwire-client-c))
+
+define Package/signalwire-client-c-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=signalwire-client-c development files
+  DEPENDS:=+signalwire-client-c +libks-dev +libopenssl-dev
+endef
+
+define Package/signalwire-client-c-dev/install
+	$(foreach s,./ JSON blade signalwire transport,$(call Package/signalwire-client-c/install/headers,$(1),$(s));)
+	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig \
+		$(1)/usr/include/signalwire-client-c2/signalwire-client-c/cmake
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/signalwire-client-c2/signalwire-client-c/cmake/* \
+		$(1)/usr/include/signalwire-client-c2/signalwire-client-c/cmake
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libsignalwire_client2.so $(1)/usr/lib
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/signalwire_client2.pc \
+		$(1)/usr/lib/pkgconfig
+endef
+
+$(eval $(call BuildPackage,signalwire-client-c-dev))

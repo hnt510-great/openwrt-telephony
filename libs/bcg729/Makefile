@@ -41,29 +41,35 @@ define Package/bcg729/description
  source code in any kind.
 endef
 
-# Otherwise OpenWrt's CPPFLAGS are ignored
-TARGET_CFLAGS += $(TARGET_CPPFLAGS)
-
 CMAKE_OPTIONS += \
 	-DCMAKE_VERBOSE_MAKEFILE=TRUE \
 	-DBUILD_SHARED_LIBS=YES \
 	-DENABLE_UNIT_TESTS=NO
 
-define Build/InstallDev
+define Package/bcg729/install
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libbcg729.so.* $(1)/usr/lib/
+endef
+
+$(eval $(call BuildPackage,bcg729))
+
+define Package/bcg729-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=bcg729 development files
+  DEPENDS:=+bcg729
+endef
+
+define Package/bcg729-dev/install
 	$(INSTALL_DIR) $(1)/usr/include/bcg729
 	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/include/bcg729/*.h \
 		$(1)/usr/include/bcg729
 	$(INSTALL_DIR) $(1)/usr/lib/{cmake/BCG729,pkgconfig}
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libbcg729.so* $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libbcg729.so $(1)/usr/lib
 	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/lib$(PKG_NAME).pc \
 		$(1)/usr/lib/pkgconfig
 	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/share/BCG729/cmake/*.cmake \
 		$(1)/usr/lib/cmake/BCG729
 endef
 
-define Package/bcg729/install
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libbcg729.so* $(1)/usr/lib/
-endef
-
-$(eval $(call BuildPackage,bcg729))
+$(eval $(call BuildPackage,bcg729-dev))

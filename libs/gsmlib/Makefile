@@ -20,9 +20,6 @@ PKG_MIRROR_HASH:=a48dadae9606d38ec7c18caca5b2590b62c0e9dbcb3a18ea4100d8d5a80e98a
 
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
 
-# Need Makefile.in.in from gettext-full/host and po.m4 from gettext-full
-PKG_BUILD_DEPENDS:=gettext-full/host gettext-full
-
 PKG_FIXUP:=autoreconf
 
 PKG_INSTALL:=1
@@ -30,6 +27,8 @@ PKG_INSTALL:=1
 PKG_LICENSE:=LGPL-2.1+
 PKG_LICENSE_FILES:=COPYING
 PKG_MAINTAINER:=
+
+NATIVE_TOOL_DEPENDS:=gettext-tools
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -62,29 +61,19 @@ define Package/gsm-utils/description
 Some simple command line programs to access GSM mobile phones via GSM modems.
 endef
 
-CONFIGURE_ARGS += --disable-nls
+NATIVE_CONFIGURE_ARGS += --disable-nls
 
-TARGET_CXXFLAGS += -std=c++11
+NATIVE_EXTRA_CXXFLAGS += -std=c++11
 
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/include/$(PKG_NAME)
-	$(INSTALL_DATA) \
-		$(PKG_INSTALL_DIR)/usr/include/$(PKG_NAME)/*.h \
-		$(1)/usr/include/$(PKG_NAME)
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libgsmme.so* $(1)/usr/lib
+define Build/Configure
+	$(NATIVE_PKG_RUN) -- /usr/bin/install -m0644 /usr/share/gettext/po/Makefile.in.in po/
+	$(call Build/Configure/Default)
 endef
 
-define Build/Prepare
-$(call Build/Prepare/Default)
-	$(INSTALL_DATA) \
-		$(STAGING_DIR_HOSTPKG)/share/gettext/po/Makefile.in.in \
-		$(PKG_BUILD_DIR)/po
-endef
 
 define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libgsmme.so* $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libgsmme.so.* $(1)/usr/lib
 endef
 
 define Package/gsm-utils/install
@@ -94,3 +83,21 @@ endef
 
 $(eval $(call BuildPackage,$(PKG_NAME)))
 $(eval $(call BuildPackage,gsm-utils))
+
+define Package/gsmlib-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=gsmlib development files
+  DEPENDS:=+gsmlib
+endef
+
+define Package/gsmlib-dev/install
+	$(INSTALL_DIR) $(1)/usr/include/$(PKG_NAME)
+	$(INSTALL_DATA) \
+		$(PKG_INSTALL_DIR)/usr/include/$(PKG_NAME)/*.h \
+		$(1)/usr/include/$(PKG_NAME)
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libgsmme.so $(1)/usr/lib
+endef
+
+$(eval $(call BuildPackage,gsmlib-dev))
